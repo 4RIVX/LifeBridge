@@ -57,7 +57,16 @@ export function createAnalyzeRouter() {
         return;
       }
 
-      const result = await analyze(text, lens, language);
+      const result = await analyze(text, lens, language, {
+        ...(request.file
+          ? {
+              attachment: {
+                data: request.file.buffer,
+                mimeType: geminiMimeType(request.file.mimetype),
+              },
+            }
+          : {}),
+      });
       response.json(result);
     },
   );
@@ -87,6 +96,13 @@ function parseMultipart(
 
     next(error);
   });
+}
+
+function geminiMimeType(mimeType: string) {
+  const normalizedType = mimeType.toLowerCase();
+  return ['audio/x-wav', 'audio/wave'].includes(normalizedType)
+    ? 'audio/wav'
+    : normalizedType;
 }
 
 function isSupportedFile(file: Express.Multer.File) {

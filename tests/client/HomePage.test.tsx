@@ -13,6 +13,7 @@ import App from '../../src/App';
 const actionCard: ActionCard = {
   lens: 'medical',
   summary: 'Chest pain was reported this morning.',
+  sourceText: '',
   urgency: 'URGENT',
   language: 'en',
   fields: [

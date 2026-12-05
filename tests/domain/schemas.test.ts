@@ -4,6 +4,7 @@ import { ActionCardSchema } from '../../server/domain/schemas.js';
 const validCard = {
   lens: 'medical',
   summary: 'A clear summary',
+  sourceText: '',
   urgency: 'ROUTINE',
   language: 'English',
   fields: [

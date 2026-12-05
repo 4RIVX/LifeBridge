@@ -105,6 +105,7 @@ function createGeminiCard(fixture: GoldenFixture): ActionCard {
   return {
     lens: fixture.lens,
     summary: `Fixture summary for ${fixture.id}.`,
+    sourceText: '',
     urgency: 'INFO',
     language: fixture.language,
     fields: fixture.expected.requiredFields.map((label) => ({

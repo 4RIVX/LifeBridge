@@ -56,6 +56,7 @@ export function createFallbackCard(
   return {
     lens,
     summary,
+    sourceText: '',
     urgency,
     language: normalizedLanguage,
     fields,

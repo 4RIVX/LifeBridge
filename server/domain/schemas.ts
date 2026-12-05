@@ -37,6 +37,7 @@ export const ActionCardSchema = z
   .object({
     lens: ActionLensSchema,
     summary: requiredText,
+    sourceText: z.string(),
     urgency: UrgencySchema,
     language: requiredText,
     fields: z.array(ActionFieldSchema),

@@ -3,7 +3,7 @@ import type { ActionLens } from '../domain/schemas.js';
 import { verify } from '../domain/verifier.js';
 import { createFallbackCard } from './fallback.js';
 import { generateGeminiCard } from './gemini.js';
-import type { GeminiClient } from './gemini.js';
+import type { GeminiAttachment, GeminiClient } from './gemini.js';
 
 export interface AnalysisResult {
   card: ReturnType<typeof verify>['card'];
@@ -14,6 +14,7 @@ export interface AnalysisResult {
 
 export interface AnalyzeOptions {
   client?: GeminiClient;
+  attachment?: GeminiAttachment;
 }
 
 export async function analyze(
@@ -34,6 +35,7 @@ export async function analyze(
       input,
       lens,
       language.trim() || 'English',
+      options.attachment,
       options.client,
     );
     const parsedCard = ActionCardSchema.parse(rawCard);

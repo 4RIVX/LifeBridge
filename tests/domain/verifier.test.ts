@@ -14,6 +14,7 @@ const groundedField: ActionField = {
 const baseCard: ActionCard = {
   lens: 'medical',
   summary: 'A clear summary',
+  sourceText: '',
   urgency: 'ROUTINE',
   language: 'English',
   fields: [groundedField],
