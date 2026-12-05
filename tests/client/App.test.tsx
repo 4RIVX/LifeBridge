@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import App from '../../src/App';
@@ -28,7 +28,9 @@ describe('client app shell', () => {
       level: 1,
       name: 'From scattered information to an organized plan.',
     });
-    expect(document.title).toBe('About | LifeBridge');
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => {
+      expect(document.title).toBe('About | LifeBridge');
+      expect(document.activeElement).toBe(heading);
+    });
   });
 });
