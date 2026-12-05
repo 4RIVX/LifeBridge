@@ -1,6 +1,7 @@
 import { createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 import { ResultCard } from '../../src/components/ResultCard';
 import type { AnalysisResult } from '../../src/hooks/useAnalyze';
 import { actionCardFixture } from './actionCardFixture';
@@ -13,6 +14,7 @@ describe('ResultCard', () => {
     render(
       <ResultCard
         headingRef={createRef<HTMLHeadingElement>()}
+        language="en"
         onError={vi.fn()}
         onFieldChange={onFieldChange}
         result={result}
@@ -34,4 +36,24 @@ describe('ResultCard', () => {
     });
     expect(onFieldChange).toHaveBeenCalledWith(0, 'pain');
   });
+
+  it.each(['ta', 'hi'] as const)(
+    'sets the selected language %s on the result region and passes axe',
+    async (language) => {
+      const { container } = render(
+        <ResultCard
+          headingRef={createRef<HTMLHeadingElement>()}
+          language={language}
+          onError={vi.fn()}
+          onFieldChange={vi.fn()}
+          result={result}
+        />,
+      );
+
+      expect(
+        screen.getByRole('region', { name: 'A clear next step' }),
+      ).toHaveAttribute('lang', language);
+      expect((await axe(container)).violations).toEqual([]);
+    },
+  );
 });

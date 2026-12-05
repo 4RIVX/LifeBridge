@@ -21,6 +21,7 @@ const urgencyDetails: Record<
 
 interface ResultCardProps {
   result: AnalysisResult;
+  language: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onFieldChange: (index: number, value: string) => void;
   onError: (message: string) => void;
@@ -28,6 +29,7 @@ interface ResultCardProps {
 
 export function ResultCard({
   result,
+  language,
   headingRef,
   onFieldChange,
   onError,
@@ -47,7 +49,11 @@ export function ResultCard({
   }
 
   return (
-    <section aria-labelledby="result-title" className="result-card">
+    <section
+      aria-labelledby="result-title"
+      className="result-card"
+      lang={language}
+    >
       <div className="result-heading-row">
         <div>
           <p className="eyebrow">Your action card</p>

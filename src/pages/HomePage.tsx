@@ -18,6 +18,7 @@ export default function HomePage() {
   const [upload, setUpload] = useState<File | null>(null);
   const [isPreparingUpload, setIsPreparingUpload] = useState(false);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const { error, setError, isSubmitting, result, analyze, updateFieldValue } =
     useAnalyze();
   const { isRecording, toggleRecording } = useRecorder({
@@ -33,6 +34,12 @@ export default function HomePage() {
       resultHeadingRef.current?.focus();
     }
   }, [result]);
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.focus();
+    }
+  }, [error]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,7 +109,13 @@ export default function HomePage() {
         </UploadField>
 
         {error && (
-          <p className="error-message" id="form-error" role="alert">
+          <p
+            className="error-message"
+            id="form-error"
+            ref={errorRef}
+            role="alert"
+            tabIndex={-1}
+          >
             {error}
           </p>
         )}
@@ -129,6 +142,7 @@ export default function HomePage() {
       {result && (
         <ResultCard
           headingRef={resultHeadingRef}
+          language={language}
           onError={setError}
           onFieldChange={updateFieldValue}
           result={result}

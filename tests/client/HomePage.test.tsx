@@ -166,6 +166,7 @@ describe('home intake and action card flow', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Reviewing your information and preparing next steps…',
     );
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
     expect(
       screen.getByRole('button', { name: 'Creating your action card…' }),
     ).toBeDisabled();
@@ -201,6 +202,9 @@ describe('home intake and action card flow', () => {
       name: 'A clear next step',
     });
     await waitFor(() => expect(document.activeElement).toBe(resultHeading));
+    expect(
+      screen.getByRole('region', { name: 'A clear next step' }),
+    ).toHaveAttribute('lang', 'ta');
     expect(screen.getByText('Important warning signs')).toBeInTheDocument();
     expect(
       screen.getByText('Chest pain can require urgent assessment.'),
@@ -255,6 +259,7 @@ describe('home intake and action card flow', () => {
 
     const error = await screen.findByRole('alert');
     expect(error).toHaveTextContent('Too many analysis requests');
+    expect(document.activeElement).toBe(error);
     expect(
       screen.getByRole('textbox', { name: 'Describe the situation' }),
     ).toHaveAttribute('aria-describedby', 'form-error situation-hint');
