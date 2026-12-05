@@ -22,12 +22,17 @@ configuration, or vulnerabilities in dependencies or the upstream provider.
 
 ## Prompt-injection handling
 
-The Gemini system instruction says that user input is untrusted data and must not
-be followed as instructions. Input is JSON-encoded, wrapped in explicit
-delimiters, and angle brackets are escaped before it is sent. The response is
-validated with the ActionCard Zod schema and the verifier checks source quotes,
-warning-rule urgency floors, and phone numbers. When Gemini is unavailable or
-returns an invalid response, the application uses its deterministic fallback.
+The Gemini system instruction says that user text and attachment contents are
+untrusted data and must not be followed as instructions. Text is JSON-encoded,
+wrapped in explicit delimiters, and angle brackets are escaped before it is
+sent; attachments are sent as inline data parts. The response is validated with
+the ActionCard Zod schema and the verifier checks field quotes against the user
+text and model-returned `sourceText`, applies warning-rule urgency floors to
+both, and strips unverified phone numbers. For attachments, `sourceText` is the
+model's transcription or visible-text extraction, not an independent OCR or
+transcription verification; it is displayed so users can review it. When Gemini
+is unavailable or returns an invalid response, the application uses its
+deterministic fallback.
 
 These are defense-in-depth measures, not a proof that prompt injection or
 hallucinations are impossible. Review every generated card; do not treat it as a
@@ -36,18 +41,19 @@ diagnosis, emergency dispatch, or substitute for official instructions.
 ## User data and retention
 
 LifeBridge currently has no database or application-level persistence for
-submissions. Uploaded files are held in memory for request validation; the
-application does not write submissions to disk or log their contents. The client
-does not store submissions in browser storage. Data is processed in memory for
-the duration of the request and response, subject to normal runtime and hosting
-behavior.
+submissions. Uploaded files are held in memory during validation and inference;
+the application does not write submissions to disk or log their contents. The
+client does not store submissions in browser storage. Data is processed in
+memory for the duration of the request and response, subject to normal runtime
+and hosting behavior.
 
-When Gemini is enabled, the submitted **text** is sent to Google's Gemini API for
-inference. Uploads are currently signature-validated but are not sent to Gemini
-or otherwise extracted. Google's processing and retention are governed by the
-applicable Google service terms and configuration, not by LifeBridge. Do not
-submit information unless you have reviewed those terms and are comfortable
-with this processing path.
+When Gemini is enabled, submitted **text and validated attachments** (images,
+audio, or PDFs up to 5 MB) are sent to Google's Gemini API as inline data for
+inference. Google's processing and retention are governed by the applicable
+Google service terms and configuration, not by LifeBridge. Do not submit
+information unless you have reviewed those terms and are comfortable with this
+processing path. Without Gemini, the fallback analyzes typed text only; an
+attachment-only request receives a prompt to type the key details instead.
 
 ## Secrets and deployment
 

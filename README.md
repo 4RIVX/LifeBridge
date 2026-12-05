@@ -13,21 +13,23 @@ appointments, and notices into a manageable set of next steps.
 
 ## Approach
 
-LifeBridge provides a text-analysis path that organizes user-provided
-information into a structured action card. Source details, uncertainty, and
-priority remain visible so people can review suggestions before acting. The
-client also supports voice recording and file selection, but those attachments
-are not yet transcribed or analyzed.
+LifeBridge organizes typed notes and photo, audio, or PDF attachments into a
+structured action card. When Gemini is enabled, validated attachments are sent
+inline for analysis; the extracted or transcribed source text and uncertainty
+remain visible so people can review suggestions before acting. Offline fallback
+analysis uses typed text only.
 
 ## How It Works
 
-Typed text is submitted to `POST /api/analyze`. The server validates the request,
-uses Gemini when configured (or a deterministic fallback), validates the
-structured response with Zod, and verifies source quotes and urgency floors
-before returning an action card. Optional uploads are size- and signature-
-validated in memory, but their contents are not yet sent for inference or
-transcribed. The client presents editable results and supports copy, print, and
-text download.
+Text and an optional file are submitted to `POST /api/analyze`. The server
+validates file type and magic bytes, with a 5 MB upload limit. When configured,
+Gemini receives the text and attachment as separate content parts and returns
+verbatim visible or transcribed text in `sourceText`; the verifier grounds field
+quotes against the user text and `sourceText`, and applies urgency rules to
+both. The client displays that extracted text for review and includes it in
+text downloads. Without Gemini, fallback analyzes typed text only; an
+attachment-only request explains that the file could not be analyzed offline
+and asks for its key details.
 
 ## Assumptions
 
@@ -38,17 +40,18 @@ text download.
 - The Gemini API key stays on the server and is supplied through environment
   configuration; no Firebase service is used.
 - LifeBridge does not persist submissions in an application database or browser
-  storage. When Gemini is enabled, submitted text is sent to Google's Gemini API;
-  see [SECURITY.md](SECURITY.md) for the processing and retention caveat.
+  storage. When Gemini is enabled, submitted text and validated attachments are
+  sent to Google's Gemini API; see [SECURITY.md](SECURITY.md) for the processing
+  and retention caveat.
 
 ## Challenge Expectations Mapping
 
-| Expectation                                   | Planned implementation                                                     | Current status                                                              |
-| --------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Messy text, voice, photo, and PDF input       | Text analysis plus capture and server-side extraction                      | Text analysis implemented; attachments captured and validated, not analyzed |
-| Structured, verified, prioritized action card | Gemini/fallback generation with Zod validation and visible uncertainties   | Implemented                                                                 |
-| Accessible experience                         | Skip link, page landmarks, lazy routes, title and focus updates            | Implemented                                                                 |
-| Safe service foundation                       | Express security headers, rate limiting, bounded uploads, sanitized errors | Implemented                                                                 |
+| Expectation                                   | Planned implementation                                                     | Current status                                                               |
+| --------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Messy text, voice, photo, and PDF input       | Text analysis plus capture and server-side extraction                      | Gemini analyzes validated attachments; offline fallback uses typed text only |
+| Structured, verified, prioritized action card | Gemini/fallback generation with Zod validation and visible uncertainties   | Implemented                                                                  |
+| Accessible experience                         | Skip link, page landmarks, lazy routes, title and focus updates            | Implemented                                                                  |
+| Safe service foundation                       | Express security headers, rate limiting, bounded uploads, sanitized errors | Implemented                                                                  |
 
 ## Architecture
 
@@ -76,7 +79,12 @@ configuration, or npm scripts; the dependency review found no unused direct
 packages to remove.
 
 Production dependency audit: `npm audit --omit=dev` reported zero
-vulnerabilities on 2026-12-05.
+vulnerabilities on 2026-12-05. Full `npm audit` reports no high or critical
+advisories; six moderate advisories remain in development dependencies
+(`@vitest/mocker`, `glob`, and `minimatch`). The critical Tinypool advisory was
+addressed with a `tinypool@2.1.2` npm override; upgrading to Vitest 4 changed
+coverage semantics and did not meet the existing thresholds, so Vitest 3 remains
+in use.
 
 ## Coverage
 
@@ -86,12 +94,13 @@ Coverage includes production TypeScript and TSX files under `src/` and
 
 | Metric     | Measured | Threshold |
 | ---------- | -------: | --------: |
-| Statements |   87.11% |    85.11% |
-| Branches   |   77.17% |    75.17% |
-| Functions  |   77.04% |    75.04% |
-| Lines      |   87.11% |    85.11% |
+| Statements |   87.65% |    85.11% |
+| Branches   |   79.68% |    75.17% |
+| Functions  |   77.41% |    75.04% |
+| Lines      |   87.65% |    85.11% |
 
-Each global threshold is two percentage points below its measured coverage.
+Each global threshold is at least two percentage points below its measured
+coverage.
 
 ## Run/Test/Deploy
 
