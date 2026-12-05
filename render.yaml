@@ -1,6 +1,7 @@
 services:
   - type: web
     name: lifebridge
+    plan: free
     runtime: node
     buildCommand: npm ci && npm run build
     startCommand: npm start
