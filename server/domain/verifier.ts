@@ -1,0 +1,130 @@
+import { normalizeText } from './normalization.js';
+import { findRedFlags } from './rules/index.js';
+import { ActionCardSchema } from './schemas.js';
+import type { ActionCard, ActionField, Urgency } from './schemas.js';
+
+const urgencyRank: Record<Urgency, number> = {
+  INFO: 0,
+  ROUTINE: 1,
+  URGENT: 2,
+  CRITICAL: 3,
+};
+
+const requiredDisclaimers = [
+  'This action card is informational and is not a diagnosis or substitute for professional advice.',
+  'If anyone is in immediate danger, contact local emergency services.',
+];
+
+export interface VerificationResult {
+  card: ActionCard;
+  droppedFields: ActionField[];
+  warnings: string[];
+}
+
+export function verify(input: string, rawCard: unknown): VerificationResult {
+  const droppedFields: ActionField[] = [];
+  const warnings: string[] = [];
+  const parsedCard = ActionCardSchema.parse(
+    stripModelPhones(rawCard, warnings),
+  );
+  const normalizedInput = ` ${normalizeText(input)} `;
+  const fields = parsedCard.fields.filter((field) => {
+    if (!isQuoteFound(normalizedInput, field.sourceQuote)) {
+      droppedFields.push(field);
+      warnings.push(
+        `Dropped field "${field.label}" because its source quote was not found in the input.`,
+      );
+      return false;
+    }
+
+    if (field.confidence < 0.5) {
+      warnings.push(
+        `Low confidence (${field.confidence}) for field "${field.label}".`,
+      );
+    }
+
+    return true;
+  });
+
+  const redFlagMatches = findRedFlags(input, parsedCard.lens);
+  const urgencyFloor = redFlagMatches.reduce<Urgency>(
+    (floor, match) =>
+      urgencyRank[match.urgency] > urgencyRank[floor] ? match.urgency : floor,
+    'INFO',
+  );
+  const urgency =
+    urgencyRank[parsedCard.urgency] < urgencyRank[urgencyFloor]
+      ? urgencyFloor
+      : parsedCard.urgency;
+
+  if (urgency !== parsedCard.urgency) {
+    warnings.push(
+      `Urgency raised from ${parsedCard.urgency} to ${urgency} based on detected red flags.`,
+    );
+  }
+
+  const detectedRedFlags = redFlagMatches.map((match) => match.label);
+  for (const label of detectedRedFlags) {
+    warnings.push(`Detected possible red flag: ${label}.`);
+  }
+
+  const card: ActionCard = {
+    ...parsedCard,
+    urgency,
+    fields,
+    redFlags: [...new Set([...parsedCard.redFlags, ...detectedRedFlags])],
+    actions: parsedCard.actions,
+    disclaimers: [
+      ...new Set([...parsedCard.disclaimers, ...requiredDisclaimers]),
+    ],
+  };
+
+  return { card, droppedFields, warnings };
+}
+
+function stripModelPhones(rawCard: unknown, warnings: string[]): unknown {
+  if (
+    typeof rawCard !== 'object' ||
+    rawCard === null ||
+    Array.isArray(rawCard) ||
+    !('actions' in rawCard) ||
+    !Array.isArray(rawCard.actions)
+  ) {
+    return rawCard;
+  }
+
+  const actions: unknown[] = rawCard.actions;
+  return {
+    ...rawCard,
+    actions: actions.map((action) => {
+      if (
+        typeof action !== 'object' ||
+        action === null ||
+        Array.isArray(action) ||
+        !('phone' in action)
+      ) {
+        return action;
+      }
+
+      const title =
+        'title' in action && typeof action.title === 'string'
+          ? action.title
+          : 'unknown';
+      warnings.push(
+        `Removed unverified phone number from action "${title}". Use the region-specific emergency-number table instead.`,
+      );
+      const actionWithoutPhone: Record<string, unknown> = { ...action };
+      delete actionWithoutPhone.phone;
+      return actionWithoutPhone;
+    }),
+  };
+}
+
+function isQuoteFound(
+  normalizedInput: string,
+  normalizedQuote: string,
+): boolean {
+  const quote = normalizeText(normalizedQuote);
+
+  return quote.length > 0 && normalizedInput.includes(` ${quote} `);
+}
