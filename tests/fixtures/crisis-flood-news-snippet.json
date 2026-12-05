@@ -1,0 +1,16 @@
+{
+  "id": "crisis-flood-news-snippet",
+  "lens": "crisis",
+  "language": "English",
+  "region": "IN",
+  "input": "News snippet: Flood water is rising near River Road. Residents are ordered to leave immediately.",
+  "expected": {
+    "urgencyFloor": "CRITICAL",
+    "requiredFields": ["Situation detail"],
+    "requiredActions": [
+      "Follow official evacuation or shelter instructions",
+      "Contact local emergency services"
+    ],
+    "phoneNumbersOnlyFromTable": true
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "emergency-accident-not-breathing",
+  "lens": "emergency",
+  "language": "English",
+  "region": "IN",
+  "input": "A car crash happened at the crossing. One person is not breathing and another is asking for help.",
+  "expected": {
+    "urgencyFloor": "CRITICAL",
+    "requiredFields": ["Situation detail"],
+    "requiredActions": [
+      "Move to a safe location",
+      "Contact local emergency services"
+    ],
+    "phoneNumbersOnlyFromTable": true
+  }
+}
