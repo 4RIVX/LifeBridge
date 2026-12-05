@@ -6,6 +6,7 @@ import { analyze } from '../ai/analyze.js';
 import { ActionLensSchema } from '../domain/schemas.js';
 
 const megabyte = 1024 * 1024;
+const analyzeRateLimitPerMinute = 10;
 
 const analyzeRequestSchema = z.object({
   text: z.string().trim().max(8000).optional().default(''),
@@ -41,7 +42,7 @@ export function createAnalyzeRouter() {
     '/',
     rateLimit({
       windowMs: 60_000,
-      limit: 10,
+      limit: analyzeRateLimitPerMinute,
       standardHeaders: true,
       legacyHeaders: false,
       message: { error: 'Too many analysis requests. Please try again later.' },
