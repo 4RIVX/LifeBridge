@@ -1,0 +1,99 @@
+import type { KeyboardEvent } from 'react';
+import type { ActionLens } from '../../server/domain/schemas.js';
+
+const lensOptions: { value: ActionLens; label: string }[] = [
+  { value: 'medical', label: 'Medical' },
+  { value: 'emergency', label: 'Emergency' },
+  { value: 'crisis', label: 'Crisis' },
+];
+
+const languageOptions = [
+  { value: 'en', label: 'English' },
+  { value: 'ta', label: 'தமிழ் (Tamil)' },
+  { value: 'hi', label: 'हिन्दी (Hindi)' },
+];
+
+interface LensSelectorProps {
+  lens: ActionLens;
+  language: string;
+  error: string;
+  onLensChange: (lens: ActionLens) => void;
+  onLanguageChange: (language: string) => void;
+}
+
+export function LensSelector({
+  lens,
+  language,
+  error,
+  onLensChange,
+  onLanguageChange,
+}: LensSelectorProps) {
+  function moveLensWithKeyboard(event: KeyboardEvent<HTMLInputElement>) {
+    const direction =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? -1
+          : 0;
+    if (!direction) {
+      return;
+    }
+
+    event.preventDefault();
+    const currentIndex = lensOptions.findIndex(
+      (option) => option.value === lens,
+    );
+    const nextIndex =
+      (currentIndex + direction + lensOptions.length) % lensOptions.length;
+    const nextLens = lensOptions[nextIndex].value;
+    onLensChange(nextLens);
+    document.getElementById(`lens-${nextLens}`)?.focus();
+  }
+
+  return (
+    <>
+      <fieldset
+        aria-describedby={error ? 'form-error' : undefined}
+        className="lens-selector"
+      >
+        <legend>What kind of help do you need?</legend>
+        <div className="lens-options">
+          {lensOptions.map((option) => (
+            <label
+              className="lens-option"
+              htmlFor={`lens-${option.value}`}
+              key={option.value}
+            >
+              <input
+                checked={lens === option.value}
+                id={`lens-${option.value}`}
+                name="lens"
+                onChange={() => onLensChange(option.value)}
+                onKeyDown={moveLensWithKeyboard}
+                type="radio"
+                value={option.value}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="control-label" htmlFor="language">
+        Response language
+      </label>
+      <select
+        aria-describedby={error ? 'form-error' : undefined}
+        id="language"
+        onChange={(event) => onLanguageChange(event.currentTarget.value)}
+        value={language}
+      >
+        {languageOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
