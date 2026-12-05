@@ -27,7 +27,9 @@ export function verify(input: string, rawCard: unknown): VerificationResult {
   const parsedCard = ActionCardSchema.parse(
     stripModelPhones(rawCard, warnings),
   );
-  const normalizedInput = ` ${normalizeText(input)} `;
+  const normalizedEvidence = [input, parsedCard.sourceText].map(
+    (source) => ` ${normalizeText(source)} `,
+  );
   const fields = parsedCard.fields.filter((field) => {
     if (field.confidence < 0.5) {
       warnings.push(
@@ -35,10 +37,14 @@ export function verify(input: string, rawCard: unknown): VerificationResult {
       );
     }
 
-    if (!isQuoteFound(normalizedInput, field.sourceQuote)) {
+    if (
+      !normalizedEvidence.some((normalizedText) =>
+        isQuoteFound(normalizedText, field.sourceQuote),
+      )
+    ) {
       droppedFields.push(field);
       warnings.push(
-        `Dropped field "${field.label}" because its source quote was not found in the input.`,
+        `Dropped field "${field.label}" because its source quote was not found in the provided text or attachment source text.`,
       );
       return false;
     }
@@ -47,6 +53,11 @@ export function verify(input: string, rawCard: unknown): VerificationResult {
   });
 
   const redFlagMatches = findRedFlags(input, parsedCard.lens);
+  for (const match of findRedFlags(parsedCard.sourceText, parsedCard.lens)) {
+    if (!redFlagMatches.some(({ id }) => id === match.id)) {
+      redFlagMatches.push(match);
+    }
+  }
   const urgencyFloor = redFlagMatches.reduce<Urgency>(
     (floor, match) =>
       urgencyRank[match.urgency] > urgencyRank[floor] ? match.urgency : floor,

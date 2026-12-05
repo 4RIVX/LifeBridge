@@ -41,7 +41,8 @@ const actionCardResponseSchema: Schema = {
           value: { type: Type.STRING },
           sourceQuote: {
             type: Type.STRING,
-            description: 'A verbatim contiguous quote from the user input.',
+            description:
+              'A verbatim contiguous quote from the user text or attachment sourceText.',
           },
           confidence: { type: Type.NUMBER, minimum: 0, maximum: 1 },
         },

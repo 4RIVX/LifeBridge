@@ -310,6 +310,9 @@ export default function HomePage() {
         `RED FLAGS\n${card.redFlags.map((flag) => `• ${flag}`).join('\n')}`,
       );
     }
+    if (card.sourceText.trim()) {
+      sections.push(`ATTACHMENT SOURCE TEXT\n${card.sourceText}`);
+    }
     if (card.fields.length > 0) {
       sections.push(
         `DETAILS\n${card.fields.map((field) => `• ${field.label}: ${field.value} (“${field.sourceQuote}”; ${Math.round(field.confidence * 100)}% confidence)`).join('\n')}`,
@@ -569,9 +572,23 @@ export default function HomePage() {
 
           <p className="result-summary">{result.card.summary}</p>
 
+          {result.card.sourceText.trim() && (
+            <section
+              aria-labelledby="attachment-source-title"
+              className="result-section"
+            >
+              <h3 id="attachment-source-title">
+                Text read from your attachment
+              </h3>
+              <blockquote className="attachment-source-text">
+                {result.card.sourceText}
+              </blockquote>
+            </section>
+          )}
+
           {result.card.fields.length > 0 && (
             <section aria-labelledby="details-title" className="result-section">
-              <h3 id="details-title">Details from your description</h3>
+              <h3 id="details-title">Verified details</h3>
               <div className="field-list">
                 {result.card.fields.map((field, index) => (
                   <div

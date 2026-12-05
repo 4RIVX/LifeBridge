@@ -53,8 +53,49 @@ describe('verify', () => {
     expect(result.card.fields).toEqual([supported]);
     expect(result.droppedFields).toEqual([unsupported]);
     expect(result.warnings).toContain(
-      'Dropped field "Duration" because its source quote was not found in the input.',
+      'Dropped field "Duration" because its source quote was not found in the provided text or attachment source text.',
     );
+  });
+
+  it('grounds quotes and applies urgency rules to attachment source text', () => {
+    const sourceQuote = 'chest pain started this morning';
+    const field = { ...groundedField, sourceQuote };
+    const result = verify(
+      'I attached a note for review.',
+      makeCard({
+        sourceText: `The note says ${sourceQuote}.`,
+        fields: [field],
+        urgency: 'INFO',
+      }),
+    );
+
+    expect(result.card.fields).toEqual([field]);
+    expect(result.droppedFields).toEqual([]);
+    expect(result.card.urgency).toBe('URGENT');
+    expect(result.card.redFlags).toContain('Chest pain');
+  });
+
+  it('does not form quotes across typed text and attachment source boundaries', () => {
+    const field = { ...groundedField, sourceQuote: 'red flag' };
+    const result = verify(
+      'The phrase red is on the form.',
+      makeCard({
+        sourceText: 'A flag was drawn in the margin.',
+        fields: [field],
+      }),
+    );
+
+    expect(result.card.fields).toEqual([]);
+    expect(result.droppedFields).toEqual([field]);
+  });
+
+  it('does not duplicate a red flag detected in both evidence sources', () => {
+    const result = verify(
+      'I have chest pain.',
+      makeCard({ sourceText: 'The note also says chest pain.' }),
+    );
+
+    expect(result.card.redFlags).toEqual(['Chest pain']);
   });
 
   it('does not accept a quote that only appears inside a larger word', () => {
@@ -135,7 +176,7 @@ describe('verify', () => {
       'Low confidence (0.2) for field "Unsupported low-confidence field".',
     );
     expect(result.warnings).toContain(
-      'Dropped field "Unsupported low-confidence field" because its source quote was not found in the input.',
+      'Dropped field "Unsupported low-confidence field" because its source quote was not found in the provided text or attachment source text.',
     );
   });
 

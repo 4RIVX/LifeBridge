@@ -151,9 +151,13 @@ describe('home intake and action card flow', () => {
   });
 
   it('shows and focuses a verified result, allows edits, and passes axe', async () => {
+    const resultCard: ActionCard = {
+      ...actionCard,
+      sourceText: 'Handwritten note: chest pain reported at 9 AM.',
+    };
     const fetchMock = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(response({ card: actionCard, source: 'fallback' }));
+      .mockResolvedValue(response({ card: resultCard, source: 'fallback' }));
     vi.stubGlobal('fetch', fetchMock);
     const { container } = render(<App />);
     await screen.findByRole('heading', { level: 1 });
@@ -175,6 +179,12 @@ describe('home intake and action card flow', () => {
       screen.getByText('Chest pain can require urgent assessment.'),
     ).toBeInTheDocument();
     expect(screen.getByText('“My chest hurts”')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Text read from your attachment' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Handwritten note: chest pain reported at 9 AM.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Confidence: 90%')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Call 112' })).toHaveAttribute(
       'href',
