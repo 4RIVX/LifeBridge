@@ -5,6 +5,7 @@ import type {
   Schema,
 } from '@google/genai';
 import type { ActionLens } from '../domain/schemas.js';
+import { getLensConfig } from '../domain/lenses/index.js';
 
 const requestTimeoutMs = 20_000;
 const requestRetryAttempts = 2;
@@ -119,6 +120,7 @@ export async function generateGeminiCard(
   }
 
   const client = injectedClient ?? createGeminiClient(apiKey!);
+  const lensConfig = getLensConfig(lens);
   const response = await client.generateContent({
     model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
     contents: [
@@ -129,9 +131,9 @@ export async function generateGeminiCard(
       '</UNTRUSTED_USER_INPUT_JSON>',
     ].join('\n'),
     config: {
-      systemInstruction,
+      systemInstruction: `${systemInstruction}\nLens-specific guidance: ${lensConfig.promptAddendum}`,
       responseMimeType: 'application/json',
-      responseSchema: actionCardResponseSchema,
+      responseSchema: createActionCardResponseSchema(lensConfig.schemaHints),
       httpOptions: {
         timeout: requestTimeoutMs,
         retryOptions: { attempts: requestRetryAttempts },
@@ -144,6 +146,35 @@ export async function generateGeminiCard(
   }
 
   return JSON.parse(response.text) as unknown;
+}
+
+function createActionCardResponseSchema(
+  hints: ReturnType<typeof getLensConfig>['schemaHints'],
+): Schema {
+  const properties = actionCardResponseSchema.properties ?? {};
+  const fields = properties.fields ?? {};
+  const redFlags = properties.redFlags ?? {};
+  const actions = properties.actions ?? {};
+
+  return {
+    ...actionCardResponseSchema,
+    properties: {
+      ...properties,
+      summary: { ...properties.summary, description: hints.summary },
+      fields: {
+        ...fields,
+        items: { ...fields.items, description: hints.fields },
+      },
+      redFlags: {
+        ...redFlags,
+        items: { ...redFlags.items, description: hints.redFlags },
+      },
+      actions: {
+        ...actions,
+        items: { ...actions.items, description: hints.actions },
+      },
+    },
+  };
 }
 
 function encodeInput(input: string): string {

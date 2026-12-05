@@ -1,4 +1,5 @@
 import { findRedFlags } from '../domain/rules/index.js';
+import { getLensConfig } from '../domain/lenses/index.js';
 import type {
   ActionCard,
   ActionField,
@@ -39,6 +40,7 @@ export function createFallbackCard(
   lens: ActionLens,
   language: string,
 ): ActionCard {
+  const lensConfig = getLensConfig(lens);
   const redFlags = findRedFlags(input, lens);
   const urgency = redFlags.reduce<Urgency>(
     (floor, match) =>
@@ -58,21 +60,13 @@ export function createFallbackCard(
     language: normalizedLanguage,
     fields,
     redFlags: redFlags.map(({ label }) => label),
-    actions: [
-      redFlags.length
-        ? {
-            title: 'Contact local emergency services',
-            why: 'A rule-based safety concern was detected; seek urgent, in-person help.',
-            priority: urgency,
-            kind: 'call',
-          }
-        : {
-            title: 'Review with a qualified professional',
-            why: 'A qualified professional can help assess the information provided.',
-            priority: 'ROUTINE',
-            kind: 'do',
-          },
-    ],
+    actions: (redFlags.length
+      ? lensConfig.defaultActions.redFlag
+      : lensConfig.defaultActions.routine
+    ).map((action) => ({
+      ...action,
+      priority: redFlags.length ? urgency : 'ROUTINE',
+    })),
     disclaimers: [
       'This action card is informational and is not a diagnosis or substitute for professional advice.',
       'If anyone is in immediate danger, contact local emergency services.',
