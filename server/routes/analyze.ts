@@ -34,32 +34,36 @@ const upload = multer({
   },
 });
 
-export const analyzeRouter = Router();
+export function createAnalyzeRouter() {
+  const analyzeRouter = Router();
 
-analyzeRouter.post(
-  '/',
-  rateLimit({
-    windowMs: 60_000,
-    limit: 5,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: 'Too many analysis requests. Please try again later.' },
-  }),
-  parseMultipart,
-  async (request, response) => {
-    const { text, lens, language } = analyzeRequestSchema.parse(
-      request.body ?? {},
-    );
+  analyzeRouter.post(
+    '/',
+    rateLimit({
+      windowMs: 60_000,
+      limit: 5,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: 'Too many analysis requests. Please try again later.' },
+    }),
+    parseMultipart,
+    async (request, response) => {
+      const { text, lens, language } = analyzeRequestSchema.parse(
+        request.body ?? {},
+      );
 
-    if (request.file && !isSupportedFile(request.file)) {
-      response.status(415).json({ error: 'Unsupported file type' });
-      return;
-    }
+      if (request.file && !isSupportedFile(request.file)) {
+        response.status(415).json({ error: 'Unsupported file type' });
+        return;
+      }
 
-    const result = await analyze(text, lens, language);
-    response.json(result.card);
-  },
-);
+      const result = await analyze(text, lens, language);
+      response.json(result);
+    },
+  );
+
+  return analyzeRouter;
+}
 
 function parseMultipart(
   request: Parameters<ReturnType<typeof upload.single>>[0],

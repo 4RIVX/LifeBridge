@@ -1,0 +1,172 @@
+import request from 'supertest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ActionCardSchema } from '../../server/domain/schemas.js';
+import { createApp } from '../../server/app.js';
+
+const supportedFiles = [
+  {
+    name: 'JPEG',
+    filename: 'photo.jpg',
+    mimeType: 'image/jpeg',
+    content: Buffer.from([0xff, 0xd8, 0xff, 0x00]),
+  },
+  {
+    name: 'PNG',
+    filename: 'photo.png',
+    mimeType: 'image/png',
+    content: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  },
+  {
+    name: 'WebP',
+    filename: 'photo.webp',
+    mimeType: 'image/webp',
+    content: Buffer.from('RIFF0000WEBP'),
+  },
+  {
+    name: 'WebM',
+    filename: 'voice.webm',
+    mimeType: 'audio/webm',
+    content: Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+  },
+  {
+    name: 'WAV',
+    filename: 'voice.wav',
+    mimeType: 'audio/wav',
+    content: Buffer.from('RIFF0000WAVE'),
+  },
+  {
+    name: 'MP3',
+    filename: 'voice.mp3',
+    mimeType: 'audio/mpeg',
+    content: Buffer.from('ID3'),
+  },
+  {
+    name: 'PDF',
+    filename: 'document.pdf',
+    mimeType: 'application/pdf',
+    content: Buffer.from('%PDF-1.7'),
+  },
+];
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+function enableFallback() {
+  vi.stubEnv('DEMO_MODE', 'true');
+}
+
+function validRequest() {
+  return request(createApp())
+    .post('/api/analyze')
+    .field('text', 'I have chest pain since this morning.')
+    .field('lens', 'medical')
+    .field('language', 'English');
+}
+
+describe('POST /api/analyze', () => {
+  it('rejects empty text with a safe validation error', async () => {
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('lens', 'medical')
+      .field('language', 'English');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Request validation failed');
+    expect(JSON.stringify(response.body)).not.toMatch(/Error:|\n\s+at /);
+  });
+
+  it('rejects text longer than 8,000 characters', async () => {
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('text', 'x'.repeat(8001))
+      .field('lens', 'medical')
+      .field('language', 'English');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Request validation failed');
+  });
+
+  it('returns 413 for a file larger than 5 MiB without leaking a stack trace', async () => {
+    const oversizedFile = Buffer.alloc(5 * 1024 * 1024 + 1, 0x61);
+    const response = await validRequest().attach('file', oversizedFile, {
+      filename: 'oversized.jpg',
+      contentType: 'image/jpeg',
+    });
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({ error: 'Request body too large' });
+    expect(JSON.stringify(response.body)).not.toMatch(/Error:|\n\s+at /);
+  });
+
+  it('rejects an unsupported file type with 415', async () => {
+    const response = await validRequest().attach(
+      'file',
+      Buffer.from('plain text, not an accepted file'),
+      { filename: 'notes.txt', contentType: 'text/plain' },
+    );
+
+    expect(response.status).toBe(415);
+    expect(response.body).toEqual({ error: 'Unsupported file type' });
+  });
+
+  it('rejects a supported signature with a spoofed MIME type', async () => {
+    const response = await validRequest().attach(
+      'file',
+      Buffer.from('%PDF-1.7'),
+      { filename: 'document.pdf', contentType: 'image/jpeg' },
+    );
+
+    expect(response.status).toBe(415);
+    expect(response.body).toEqual({ error: 'Unsupported file type' });
+  });
+
+  it.each(supportedFiles)('accepts a valid $name signature', async (file) => {
+    enableFallback();
+    const response = await validRequest().attach('file', file.content, {
+      filename: file.filename,
+      contentType: file.mimeType,
+    });
+
+    expect(response.status).toBe(200);
+    expect(ActionCardSchema.safeParse(response.body.card).success).toBe(true);
+    expect(response.body.source).toBe('fallback');
+  });
+
+  it('returns a verified fallback card with security headers', async () => {
+    enableFallback();
+    const response = await validRequest();
+
+    expect(response.status).toBe(200);
+    expect(response.body.source).toBe('fallback');
+    expect(ActionCardSchema.safeParse(response.body.card).success).toBe(true);
+    expect(response.body.card.urgency).toBe('URGENT');
+    expect(response.headers['content-security-policy']).toContain(
+      "default-src 'self'",
+    );
+    expect(response.headers['x-frame-options']).toBe('DENY');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('returns 429 after five requests in one minute', async () => {
+    enableFallback();
+    const app = createApp();
+    const responses = [];
+
+    for (let index = 0; index < 6; index += 1) {
+      responses.push(
+        await request(app)
+          .post('/api/analyze')
+          .field('text', 'A headache was reported.')
+          .field('lens', 'medical')
+          .field('language', 'English'),
+      );
+    }
+
+    expect(responses.slice(0, 5).every(({ status }) => status === 200)).toBe(
+      true,
+    );
+    expect(responses[5].status).toBe(429);
+    expect(responses[5].body.error).toContain('Too many analysis requests');
+  });
+});
