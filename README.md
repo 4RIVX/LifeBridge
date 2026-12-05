@@ -157,9 +157,9 @@ no raster images. Fingerprinted files under `dist/assets/` receive
 `Cache-Control: public, max-age=31536000, immutable`; the HTML shell and
 unfingerprinted public files are revalidated with `Cache-Control: no-cache`.
 
-All direct dependencies are referenced by application code, tests, project
-configuration, or npm scripts; the dependency review found no unused direct
-packages to remove.
+Dependencies are reviewed manually. All direct dependencies are referenced by
+application code, tests, project configuration, or npm scripts; the review found
+no unused direct packages to remove.
 
 Production dependency audit: `npm audit --omit=dev` reported zero
 vulnerabilities on 2026-12-05. Full `npm audit` reports no high or critical
