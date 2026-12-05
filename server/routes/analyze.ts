@@ -41,7 +41,7 @@ export function createAnalyzeRouter() {
     '/',
     rateLimit({
       windowMs: 60_000,
-      limit: 5,
+      limit: 10,
       standardHeaders: true,
       legacyHeaders: false,
       message: { error: 'Too many analysis requests. Please try again later.' },

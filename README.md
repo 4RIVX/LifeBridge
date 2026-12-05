@@ -53,6 +53,9 @@ POST /api/analyze -> request validation, 5 MB limit, MIME and magic-byte checks
  Editable action card + reviewable source text
 ```
 
+The analyze endpoint is limited to 10 requests per minute, in addition to the
+general API rate limit.
+
 ### Verification layer
 
 The model's output is treated as untrusted. Zod checks the card's structure;

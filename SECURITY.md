@@ -65,8 +65,9 @@ immediately if it may have been exposed.
 
 Production uses Helmet security headers, a restrictive Content Security Policy,
 frame denial, request limits, upload validation, and sanitized error responses.
-Deploy behind HTTPS, keep dependencies updated, and restrict `ALLOWED_ORIGINS`
-to trusted origins.
+The `/api/analyze` endpoint has its own 10-requests-per-minute limit, in
+addition to the configurable API-wide limit. Deploy behind HTTPS, keep
+dependencies updated, and restrict `ALLOWED_ORIGINS` to trusted origins.
 
 ## Reporting a vulnerability
 

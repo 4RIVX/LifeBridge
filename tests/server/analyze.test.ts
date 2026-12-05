@@ -175,12 +175,12 @@ describe('POST /api/analyze', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
   });
 
-  it('returns 429 after five requests in one minute', async () => {
+  it('returns 429 after ten requests in one minute', async () => {
     enableFallback();
     const app = createApp();
     const responses = [];
 
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 11; index += 1) {
       responses.push(
         await request(app)
           .post('/api/analyze')
@@ -190,10 +190,10 @@ describe('POST /api/analyze', () => {
       );
     }
 
-    expect(responses.slice(0, 5).every(({ status }) => status === 200)).toBe(
+    expect(responses.slice(0, 10).every(({ status }) => status === 200)).toBe(
       true,
     );
-    expect(responses[5].status).toBe(429);
-    expect(responses[5].body.error).toContain('Too many analysis requests');
+    expect(responses[10].status).toBe(429);
+    expect(responses[10].body.error).toContain('Too many analysis requests');
   });
 });
