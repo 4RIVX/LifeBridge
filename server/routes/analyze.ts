@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { z } from 'zod';
 import { analyze } from '../ai/analyze.js';
@@ -7,7 +8,7 @@ import { ActionLensSchema } from '../domain/schemas.js';
 const megabyte = 1024 * 1024;
 
 const analyzeRequestSchema = z.object({
-  text: z.string().trim(),
+  text: z.string().trim().min(1).max(8000),
   lens: ActionLensSchema,
   language: z.string().trim().min(1),
 });
@@ -35,19 +36,30 @@ const upload = multer({
 
 export const analyzeRouter = Router();
 
-analyzeRouter.post('/', parseMultipart, async (request, response) => {
-  const { text, lens, language } = analyzeRequestSchema.parse(
-    request.body ?? {},
-  );
+analyzeRouter.post(
+  '/',
+  rateLimit({
+    windowMs: 60_000,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many analysis requests. Please try again later.' },
+  }),
+  parseMultipart,
+  async (request, response) => {
+    const { text, lens, language } = analyzeRequestSchema.parse(
+      request.body ?? {},
+    );
 
-  if (request.file && !isSupportedFile(request.file)) {
-    response.status(415).json({ error: 'Unsupported file type' });
-    return;
-  }
+    if (request.file && !isSupportedFile(request.file)) {
+      response.status(415).json({ error: 'Unsupported file type' });
+      return;
+    }
 
-  const result = await analyze(text, lens, language);
-  response.json(result.card);
-});
+    const result = await analyze(text, lens, language);
+    response.json(result.card);
+  },
+);
 
 function parseMultipart(
   request: Parameters<ReturnType<typeof upload.single>>[0],
