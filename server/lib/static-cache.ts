@@ -1,5 +1,6 @@
 import { isAbsolute, relative, sep } from 'node:path';
 import type { Response } from 'express';
+import { getServerConfig } from '../config.js';
 
 const fingerprintedAssetPattern = /-[a-z\d_-]{8,}\.[^./\\]+$/i;
 
@@ -7,11 +8,13 @@ const fingerprintedAssetPattern = /-[a-z\d_-]{8,}\.[^./\\]+$/i;
  * @param response Response whose cache policy should be set.
  * @param filePath Absolute path of the file being served.
  * @param assetsDirectory Absolute root of fingerprinted build assets.
+ * @param maxAgeSeconds Validated immutable-asset lifetime in seconds.
  */
 export function setStaticAssetCacheHeaders(
   response: Pick<Response, 'setHeader'>,
   filePath: string,
   assetsDirectory: string,
+  maxAgeSeconds = getServerConfig().staticAssetMaxAgeSeconds,
 ) {
   const relativeAssetPath = relative(assetsDirectory, filePath);
   const isInsideAssetsDirectory =
@@ -25,6 +28,8 @@ export function setStaticAssetCacheHeaders(
 
   response.setHeader(
     'Cache-Control',
-    isFingerprintedAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
+    isFingerprintedAsset
+      ? `public, max-age=${maxAgeSeconds}, immutable`
+      : 'no-cache',
   );
 }

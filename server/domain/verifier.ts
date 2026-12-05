@@ -2,13 +2,7 @@ import { normalizeText } from './normalization.js';
 import { findRedFlags } from './rules/index.js';
 import { ActionCardSchema } from './schemas.js';
 import type { ActionCard, ActionField, Urgency } from './schemas.js';
-
-const urgencyRank: Record<Urgency, number> = {
-  INFO: 0,
-  ROUTINE: 1,
-  URGENT: 2,
-  CRITICAL: 3,
-};
+import { DEFAULT_LOW_CONFIDENCE_THRESHOLD, URGENCY_RANK } from '../config.js';
 
 const requiredDisclaimers = [
   'This action card is informational and is not a diagnosis or substitute for professional advice.',
@@ -25,8 +19,13 @@ export interface VerificationResult {
 /** Validates a card, grounds its fields, and enforces rule-based safety floors.
  * @param input User-provided text used as first-party evidence.
  * @param rawCard Untrusted model or fallback output to validate.
+ * @param lowConfidenceThreshold Configured warning boundary for field scores.
  */
-export function verify(input: string, rawCard: unknown): VerificationResult {
+export function verify(
+  input: string,
+  rawCard: unknown,
+  lowConfidenceThreshold = DEFAULT_LOW_CONFIDENCE_THRESHOLD,
+): VerificationResult {
   const droppedFields: ActionField[] = [];
   const warnings: string[] = [];
   const parsedCard = ActionCardSchema.parse(
@@ -38,7 +37,7 @@ export function verify(input: string, rawCard: unknown): VerificationResult {
   );
   const fields = parsedCard.fields.filter((field) => {
     // Low confidence warns; failed grounding, not the score alone, drops a field.
-    if (field.confidence < 0.5) {
+    if (field.confidence < lowConfidenceThreshold) {
       warnings.push(
         `Low confidence (${field.confidence}) for field "${field.label}".`,
       );
@@ -68,11 +67,11 @@ export function verify(input: string, rawCard: unknown): VerificationResult {
   // Combine both sources so a model cannot downgrade a matched safety signal.
   const urgencyFloor = redFlagMatches.reduce<Urgency>(
     (floor, match) =>
-      urgencyRank[match.urgency] > urgencyRank[floor] ? match.urgency : floor,
+      URGENCY_RANK[match.urgency] > URGENCY_RANK[floor] ? match.urgency : floor,
     'INFO',
   );
   const urgency =
-    urgencyRank[parsedCard.urgency] < urgencyRank[urgencyFloor]
+    URGENCY_RANK[parsedCard.urgency] < URGENCY_RANK[urgencyFloor]
       ? urgencyFloor
       : parsedCard.urgency;
 

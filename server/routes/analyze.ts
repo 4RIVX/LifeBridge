@@ -3,43 +3,45 @@ import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { z } from 'zod';
 import { analyze } from '../ai/analyze.js';
+import { getServerConfig } from '../config.js';
 import { ActionLensSchema } from '../domain/schemas.js';
 import { isSupportedFile } from '../lib/fileSignatures.js';
 
-const megabyte = 1024 * 1024;
-const analyzeRateLimitPerMinute = 10;
-
-const analyzeRequestSchema = z.object({
-  text: z.string().trim().max(8000).optional().default(''),
-  lens: ActionLensSchema,
-  language: z.string().trim().min(1),
-});
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 5 * megabyte,
-    files: 1,
-    fields: 3,
-    fieldSize: megabyte,
-    parts: 4,
-  },
-});
-
 /** Creates the bounded multipart analysis endpoint and its route-specific limiter. */
 export function createAnalyzeRouter() {
+  const config = getServerConfig();
+  const analyzeRequestSchema = z.object({
+    text: z
+      .string()
+      .trim()
+      .max(config.maxAnalyzeTextCharacters)
+      .optional()
+      .default(''),
+    lens: ActionLensSchema,
+    language: z.string().trim().min(1),
+  });
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: config.maxUploadBytes,
+      files: config.multipartMaxFiles,
+      fields: config.multipartMaxFields,
+      fieldSize: config.multipartFieldSizeBytes,
+      parts: config.multipartMaxParts,
+    },
+  });
   const analyzeRouter = Router();
 
   analyzeRouter.post(
     '/',
     rateLimit({
-      windowMs: 60_000,
-      limit: analyzeRateLimitPerMinute,
+      windowMs: config.rateLimitWindowMs,
+      limit: config.analyzeRateLimitPerMinute,
       standardHeaders: true,
       legacyHeaders: false,
       message: { error: 'Too many analysis requests. Please try again later.' },
     }),
-    parseMultipart,
+    createMultipartParser(upload),
     async (request, response) => {
       const { text, lens, language } = analyzeRequestSchema.parse(
         request.body ?? {},
@@ -74,28 +76,32 @@ export function createAnalyzeRouter() {
   return analyzeRouter;
 }
 
-function parseMultipart(
-  request: Parameters<ReturnType<typeof upload.single>>[0],
-  response: Parameters<ReturnType<typeof upload.single>>[1],
-  next: Parameters<ReturnType<typeof upload.single>>[2],
-) {
-  upload.single('file')(request, response, (error?: unknown) => {
-    if (!error) {
-      next();
-      return;
-    }
+function createMultipartParser(upload: ReturnType<typeof multer>) {
+  const parseSingleFile = upload.single('file');
+  return (
+    request: Parameters<typeof parseSingleFile>[0],
+    response: Parameters<typeof parseSingleFile>[1],
+    next: Parameters<typeof parseSingleFile>[2],
+  ) => {
+    parseSingleFile(request, response, (error?: unknown) => {
+      if (!error) {
+        next();
+        return;
+      }
 
-    if (error instanceof multer.MulterError) {
-      const tooLarge =
-        error.code === 'LIMIT_FILE_SIZE' || error.code === 'LIMIT_FIELD_VALUE';
-      response.status(tooLarge ? 413 : 400).json({
-        error: tooLarge ? 'Request body too large' : 'Invalid upload',
-      });
-      return;
-    }
+      if (error instanceof multer.MulterError) {
+        const tooLarge =
+          error.code === 'LIMIT_FILE_SIZE' ||
+          error.code === 'LIMIT_FIELD_VALUE';
+        response.status(tooLarge ? 413 : 400).json({
+          error: tooLarge ? 'Request body too large' : 'Invalid upload',
+        });
+        return;
+      }
 
-    next(error);
-  });
+      next(error);
+    });
+  };
 }
 
 function geminiMimeType(mimeType: string) {

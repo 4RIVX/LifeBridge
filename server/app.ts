@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getServerConfig } from './config.js';
 import { errorHandler } from './lib/error-handler.js';
 import { setStaticAssetCacheHeaders } from './lib/static-cache.js';
 import { createAnalyzeRouter } from './routes/analyze.js';
@@ -31,14 +32,6 @@ const developmentDirectives = {
   scriptSrc: ["'self'", "'unsafe-eval'"],
   styleSrc: ["'self'", "'unsafe-inline'"],
 };
-
-function parseRateLimitPerMinute() {
-  const configuredLimit = Number(process.env.RATE_LIMIT_PER_MIN ?? 60);
-  if (!Number.isSafeInteger(configuredLimit) || configuredLimit < 1) {
-    throw new Error('RATE_LIMIT_PER_MIN must be a positive integer');
-  }
-  return configuredLimit;
-}
 
 function configureCors(app: express.Express) {
   const allowedOrigins = new Set(
@@ -79,7 +72,7 @@ export function createApp({
   production = process.env.NODE_ENV !== 'development',
 }: { production?: boolean } = {}) {
   const app = express();
-  const rateLimitPerMinute = parseRateLimitPerMinute();
+  const config = getServerConfig();
   const distDirectory = resolve(
     dirname(fileURLToPath(import.meta.url)),
     '../dist',
@@ -87,7 +80,7 @@ export function createApp({
   const assetsDirectory = resolve(distDirectory, 'assets');
   const indexFile = resolve(distDirectory, 'index.html');
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.trustProxyHops);
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -112,14 +105,14 @@ export function createApp({
   app.use(
     '/api',
     rateLimit({
-      windowMs: 60_000,
-      limit: rateLimitPerMinute,
+      windowMs: config.rateLimitWindowMs,
+      limit: config.rateLimitPerMinute,
       standardHeaders: true,
       legacyHeaders: false,
       message: { error: 'Too many requests. Please try again later.' },
     }),
   );
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: config.jsonBodyLimitBytes }));
   app.use('/api/health', healthRouter);
   app.use('/api/analyze', createAnalyzeRouter());
   app.use('/api', (_request, response) => {
@@ -129,7 +122,12 @@ export function createApp({
     express.static(distDirectory, {
       index: false,
       setHeaders: (response, filePath) =>
-        setStaticAssetCacheHeaders(response, filePath, assetsDirectory),
+        setStaticAssetCacheHeaders(
+          response,
+          filePath,
+          assetsDirectory,
+          config.staticAssetMaxAgeSeconds,
+        ),
     }),
   );
   app.get(/.*/, (request, response, next) => {

@@ -1,3 +1,5 @@
+import { getServerConfig, URGENCY_RANK } from '../config.js';
+import type { ServerConfig } from '../config.js';
 import { findRedFlags } from '../domain/rules/index.js';
 import { getLensConfig } from '../domain/lenses/index.js';
 import type {
@@ -6,13 +8,6 @@ import type {
   ActionLens,
   Urgency,
 } from '../domain/schemas.js';
-
-const urgencyRank: Record<Urgency, number> = {
-  INFO: 0,
-  ROUTINE: 1,
-  URGENT: 2,
-  CRITICAL: 3,
-};
 
 const detailPatterns: { label: string; pattern: RegExp }[] = [
   {
@@ -40,22 +35,24 @@ const detailPatterns: { label: string; pattern: RegExp }[] = [
  * @param lens Perspective used to select rules and default actions.
  * @param language Language label recorded on the card.
  * @param hasAttachment Whether an attachment was supplied but not interpreted.
+ * @param config Validated policy values for deterministic extraction.
  */
 export function createFallbackCard(
   input: string,
   lens: ActionLens,
   language: string,
   hasAttachment = false,
+  config: ServerConfig = getServerConfig(),
 ): ActionCard {
   const lensConfig = getLensConfig(lens);
   const redFlags = findRedFlags(input, lens);
   // Keep offline urgency aligned with the verifier's minimum for each rule.
   const urgency = redFlags.reduce<Urgency>(
     (floor, match) =>
-      urgencyRank[match.urgency] > urgencyRank[floor] ? match.urgency : floor,
+      URGENCY_RANK[match.urgency] > URGENCY_RANK[floor] ? match.urgency : floor,
     'INFO',
   );
-  const fields = extractFields(input);
+  const fields = extractFields(input, config);
   const normalizedLanguage = language.trim() || 'English';
   const attachmentUnavailableMessage =
     'This file could not be analyzed offline. Type the key details from it and submit again.';
@@ -64,7 +61,7 @@ export function createFallbackCard(
       ? attachmentUnavailableMessage
       : redFlags.length
         ? `Possible concern detected: ${redFlags.map(({ label }) => label).join(', ')}.`
-        : summarizeInput(input);
+        : summarizeInput(input, config.fallbackSummaryMaxCharacters);
 
   return {
     lens,
@@ -93,7 +90,7 @@ export function createFallbackCard(
   };
 }
 
-function extractFields(input: string): ActionField[] {
+function extractFields(input: string, config: ServerConfig): ActionField[] {
   const fields = detailPatterns.flatMap(({ label, pattern }) => {
     const sourceQuote = input.match(pattern)?.[0];
     return sourceQuote
@@ -102,14 +99,14 @@ function extractFields(input: string): ActionField[] {
             label,
             value: sourceQuote,
             sourceQuote,
-            confidence: 0.8,
+            confidence: config.fallbackPatternConfidence,
           },
         ]
       : [];
   });
 
   if (fields.length > 0) {
-    return fields.slice(0, 3);
+    return fields.slice(0, config.fallbackMaxFields);
   }
 
   const sourceQuote = input.match(/[^.!?\r\n]+[.!?]?/)?.[0]?.trim();
@@ -122,12 +119,12 @@ function extractFields(input: string): ActionField[] {
       label: 'User-provided detail',
       value: sourceQuote,
       sourceQuote,
-      confidence: 0.6,
+      confidence: config.fallbackGenericConfidence,
     },
   ];
 }
 
-function summarizeInput(input: string): string {
-  const summary = input.trim().replace(/\s+/g, ' ').slice(0, 240);
+function summarizeInput(input: string, maximumCharacters: number): string {
+  const summary = input.trim().replace(/\s+/g, ' ').slice(0, maximumCharacters);
   return summary || 'No details were provided. Add information to analyze.';
 }

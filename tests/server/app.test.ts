@@ -1,9 +1,11 @@
 import express from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../../server/app.js';
 import { errorHandler } from '../../server/lib/error-handler.js';
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('server app', () => {
   it('returns a healthy API status', async () => {
@@ -11,6 +13,17 @@ describe('server app', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: 'ok' });
+  });
+
+  it('applies the configured general API request limit', async () => {
+    vi.stubEnv('RATE_LIMIT_PER_MIN', '1');
+    const app = createApp();
+    const first = await request(app).get('/api/health');
+    const second = await request(app).get('/api/health');
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(429);
+    expect(second.body.error).toContain('Too many requests');
   });
 
   it('sets production content security and frame protection headers', async () => {
@@ -79,6 +92,17 @@ describe('server app', () => {
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ error: 'Invalid JSON body' });
+  });
+
+  it('applies the configured JSON request-body limit', async () => {
+    vi.stubEnv('JSON_BODY_LIMIT_BYTES', '32');
+    const response = await request(createApp())
+      .post('/api/action-cards')
+      .set('Content-Type', 'application/json')
+      .send({ content: 'x'.repeat(64) });
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({ error: 'Request body too large' });
   });
 
   it('never exposes internal error details or stack traces', async () => {

@@ -43,6 +43,9 @@ function configureGeminiEnvironment() {
   vi.stubEnv('DEMO_MODE', 'false');
   vi.stubEnv('GEMINI_API_KEY', 'test-api-key');
   vi.stubEnv('GEMINI_MODEL', 'test-model');
+  vi.stubEnv('GEMINI_TIMEOUT_MS', '');
+  vi.stubEnv('GEMINI_MAX_ATTEMPTS', '');
+  vi.stubEnv('LOW_CONFIDENCE_THRESHOLD', '');
 }
 
 function createClient(responseText: string) {
@@ -96,6 +99,50 @@ describe('analyze', () => {
     expect(client.generateContent.mock.calls[0][0].model).toBe(
       'gemini-3.5-flash',
     );
+  });
+
+  it('applies timeout, retry, and confidence-threshold overrides', async () => {
+    configureGeminiEnvironment();
+    vi.stubEnv('GEMINI_TIMEOUT_MS', '7500');
+    vi.stubEnv('GEMINI_MAX_ATTEMPTS', '3');
+    vi.stubEnv('LOW_CONFIDENCE_THRESHOLD', '0.3');
+    const lowConfidenceCard = {
+      ...validCard,
+      fields: validCard.fields.map((field) => ({
+        ...field,
+        confidence: 0.4,
+      })),
+    };
+    const client = createClient(JSON.stringify(lowConfidenceCard));
+
+    const result = await analyze(input, 'medical', 'English', { client });
+
+    expect(client.generateContent.mock.calls[0][0].config?.httpOptions).toEqual(
+      {
+        timeout: 7500,
+        retryOptions: { attempts: 3 },
+      },
+    );
+    expect(
+      result.warnings.some((warning) => warning.startsWith('Low confidence')),
+    ).toBe(false);
+  });
+
+  it('applies configured fallback field, summary, and confidence limits', async () => {
+    vi.stubEnv('DEMO_MODE', 'true');
+    vi.stubEnv('FALLBACK_MAX_FIELDS', '1');
+    vi.stubEnv('FALLBACK_SUMMARY_MAX_CHARS', '15');
+    vi.stubEnv('FALLBACK_PATTERN_CONFIDENCE', '0.7');
+    const result = await analyze(
+      'I have a headache and fever, cough and dizziness.',
+      'medical',
+      'English',
+    );
+
+    expect(result.source).toBe('fallback');
+    expect(result.card.fields).toHaveLength(1);
+    expect(result.card.fields[0].confidence).toBe(0.7);
+    expect(result.card.summary).toHaveLength(15);
   });
 
   it.each([

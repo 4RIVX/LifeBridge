@@ -1,6 +1,8 @@
 import { ActionCardSchema } from '../domain/schemas.js';
 import { getEmergencyNumbers } from '../domain/emergencyNumbers.js';
 import type { ActionCard, ActionLens } from '../domain/schemas.js';
+import { getServerConfig } from '../config.js';
+import type { ServerConfig } from '../config.js';
 import { verify } from '../domain/verifier.js';
 import { createFallbackCard } from './fallback.js';
 import { generateGeminiCard } from './gemini.js';
@@ -32,6 +34,7 @@ export async function analyze(
   language: string,
   options: AnalyzeOptions = {},
 ): Promise<AnalysisResult> {
+  const config = getServerConfig();
   if (
     process.env.DEMO_MODE?.trim().toLowerCase() === 'true' ||
     (!options.client && !process.env.GEMINI_API_KEY?.trim())
@@ -41,6 +44,7 @@ export async function analyze(
       lens,
       language,
       Boolean(options.attachment),
+      config,
     );
   }
 
@@ -56,13 +60,17 @@ export async function analyze(
     if (parsedCard.lens !== lens) {
       throw new Error('Gemini returned an unexpected action lens');
     }
-    return { ...verify(input, parsedCard), source: 'gemini' };
+    return {
+      ...verify(input, parsedCard, config.lowConfidenceThreshold),
+      source: 'gemini',
+    };
   } catch {
     return analyzeWithFallback(
       input,
       lens,
       language,
       Boolean(options.attachment),
+      config,
     );
   }
 }
@@ -72,11 +80,12 @@ function analyzeWithFallback(
   lens: ActionLens,
   language: string,
   hasAttachment: boolean,
+  config: ServerConfig,
 ): AnalysisResult {
   const parsedCard = ActionCardSchema.parse(
-    createFallbackCard(input, lens, language, hasAttachment),
+    createFallbackCard(input, lens, language, hasAttachment, config),
   );
-  const verified = verify(input, parsedCard);
+  const verified = verify(input, parsedCard, config.lowConfidenceThreshold);
   const emergencyActions: ActionCard['actions'] =
     hasAttachment && !input.trim()
       ? getEmergencyNumbers().map(({ label, phone }) => ({

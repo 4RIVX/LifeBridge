@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActionCardSchema } from '../../server/domain/schemas.js';
 import { getEmergencyNumbers } from '../../server/domain/emergencyNumbers.js';
 import { createApp } from '../../server/app.js';
+import { getServerConfig } from '../../server/config.js';
 
 const supportedFiles = [
   {
@@ -77,10 +78,11 @@ describe('POST /api/analyze', () => {
     expect(JSON.stringify(response.body)).not.toMatch(/Error:|\n\s+at /);
   });
 
-  it('rejects text longer than 8,000 characters', async () => {
+  it('rejects text longer than the configured character limit', async () => {
+    const maximumCharacters = getServerConfig().maxAnalyzeTextCharacters;
     const response = await request(createApp())
       .post('/api/analyze')
-      .field('text', 'x'.repeat(8001))
+      .field('text', 'x'.repeat(maximumCharacters + 1))
       .field('lens', 'medical')
       .field('language', 'English');
 
@@ -88,8 +90,23 @@ describe('POST /api/analyze', () => {
     expect(response.body.error).toBe('Request validation failed');
   });
 
-  it('returns 413 for a file larger than 5 MiB without leaking a stack trace', async () => {
-    const oversizedFile = Buffer.alloc(5 * 1024 * 1024 + 1, 0x61);
+  it('applies the environment override for maximum analysis text', async () => {
+    vi.stubEnv('MAX_ANALYZE_TEXT_CHARS', '10');
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('text', 'x'.repeat(11))
+      .field('lens', 'medical')
+      .field('language', 'English');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Request validation failed');
+  });
+
+  it('returns 413 for a file above the configured limit without leaking a stack trace', async () => {
+    const oversizedFile = Buffer.alloc(
+      getServerConfig().maxUploadBytes + 1,
+      0x61,
+    );
     const response = await validRequest().attach('file', oversizedFile, {
       filename: 'oversized.jpg',
       contentType: 'image/jpeg',
@@ -179,12 +196,14 @@ describe('POST /api/analyze', () => {
     expect(response.headers['cache-control']).toBe('no-store');
   });
 
-  it('returns 429 after ten requests in one minute', async () => {
+  it('enforces the configured per-minute analysis request limit', async () => {
     enableFallback();
+    vi.stubEnv('ANALYZE_RATE_LIMIT_PER_MIN', '2');
     const app = createApp();
     const responses = [];
+    const limit = getServerConfig().analyzeRateLimitPerMinute;
 
-    for (let index = 0; index < 11; index += 1) {
+    for (let index = 0; index < limit + 1; index += 1) {
       responses.push(
         await request(app)
           .post('/api/analyze')
@@ -194,11 +213,11 @@ describe('POST /api/analyze', () => {
       );
     }
 
-    expect(responses.slice(0, 10).every(({ status }) => status === 200)).toBe(
-      true,
-    );
-    expect(responses[10].status).toBe(429);
-    expect(responses[10].body.error).toContain('Too many analysis requests');
-    expect(responses[10].headers['cache-control']).toBe('no-store');
+    expect(
+      responses.slice(0, limit).every(({ status }) => status === 200),
+    ).toBe(true);
+    expect(responses[limit].status).toBe(429);
+    expect(responses[limit].body.error).toContain('Too many analysis requests');
+    expect(responses[limit].headers['cache-control']).toBe('no-store');
   });
 });

@@ -4,11 +4,9 @@ import type {
   GenerateContentResponse,
   Schema,
 } from '@google/genai';
+import { CONFIDENCE_BOUNDS, getServerConfig } from '../config.js';
 import type { ActionLens } from '../domain/schemas.js';
 import { getLensConfig } from '../domain/lenses/index.js';
-
-const requestTimeoutMs = 20_000;
-const requestRetryAttempts = 2;
 
 /** Base Gemini enum schema aligned with the verified card contract. */
 const urgencySchema: Schema = {
@@ -46,7 +44,11 @@ const actionCardResponseSchema: Schema = {
             description:
               'A verbatim contiguous quote from the user text or attachment sourceText.',
           },
-          confidence: { type: Type.NUMBER, minimum: 0, maximum: 1 },
+          confidence: {
+            type: Type.NUMBER,
+            minimum: CONFIDENCE_BOUNDS.min,
+            maximum: CONFIDENCE_BOUNDS.max,
+          },
         },
         required: ['label', 'value', 'sourceQuote', 'confidence'],
       },
@@ -109,7 +111,11 @@ export interface GeminiAttachment {
   mimeType: string;
 }
 
-function createGeminiClient(apiKey: string): GeminiClient {
+function createGeminiClient(
+  apiKey: string,
+  timeoutMs: number,
+  maxAttempts: number,
+): GeminiClient {
   const client = new GoogleGenAI({ apiKey });
   return {
     generateContent: (parameters) =>
@@ -118,8 +124,8 @@ function createGeminiClient(apiKey: string): GeminiClient {
         config: {
           ...parameters.config,
           httpOptions: {
-            timeout: requestTimeoutMs,
-            retryOptions: { attempts: requestRetryAttempts },
+            timeout: timeoutMs,
+            retryOptions: { attempts: maxAttempts },
           },
         },
       }),
@@ -140,6 +146,7 @@ export async function generateGeminiCard(
   attachment?: GeminiAttachment,
   injectedClient?: GeminiClient,
 ): Promise<unknown> {
+  const config = getServerConfig();
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   let client: GeminiClient;
   if (injectedClient) {
@@ -148,7 +155,11 @@ export async function generateGeminiCard(
     if (!apiKey) {
       throw new Error('Gemini API key is not configured');
     }
-    client = createGeminiClient(apiKey);
+    client = createGeminiClient(
+      apiKey,
+      config.geminiTimeoutMs,
+      config.geminiMaxAttempts,
+    );
   }
 
   const lensConfig = getLensConfig(lens);
@@ -188,8 +199,8 @@ export async function generateGeminiCard(
       responseMimeType: 'application/json',
       responseSchema: createActionCardResponseSchema(lensConfig.schemaHints),
       httpOptions: {
-        timeout: requestTimeoutMs,
-        retryOptions: { attempts: requestRetryAttempts },
+        timeout: config.geminiTimeoutMs,
+        retryOptions: { attempts: config.geminiMaxAttempts },
       },
     },
   });

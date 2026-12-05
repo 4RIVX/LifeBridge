@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONFIDENCE_BOUNDS } from '../config.js';
 
 /** Validates the lens that scopes analysis and safety rules. */
 export const ActionLensSchema = z.enum(['medical', 'emergency', 'crisis']);
@@ -23,7 +24,10 @@ export const ActionFieldSchema = z
     label: requiredText,
     value: requiredText,
     sourceQuote: requiredText,
-    confidence: z.number().min(0).max(1),
+    confidence: z
+      .number()
+      .min(CONFIDENCE_BOUNDS.min)
+      .max(CONFIDENCE_BOUNDS.max),
   })
   .strict();
 
