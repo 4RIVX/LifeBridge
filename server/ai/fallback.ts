@@ -31,7 +31,7 @@ const detailPatterns: { label: string; pattern: RegExp }[] = [
   {
     label: 'Situation detail',
     pattern:
-      /\b(?:fire|accident|weapon|trapped|flood|cyclone|evacuation|gas leak)\b/i,
+      /\b(?:fire|accident|car crash|collision|weapon|knife|trapped|not breathing|flood|cyclone|evacuation|gas leak)\b/i,
   },
 ];
 
