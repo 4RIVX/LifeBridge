@@ -1,0 +1,72 @@
+import express from 'express';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { createApp } from '../../server/app.js';
+import { errorHandler } from '../../server/lib/error-handler.js';
+
+describe('server app', () => {
+  it('returns a healthy API status', async () => {
+    const response = await request(createApp()).get('/api/health');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: 'ok' });
+  });
+
+  it('sets production content security and frame protection headers', async () => {
+    const response = await request(createApp({ production: true })).get(
+      '/api/health',
+    );
+
+    expect(response.headers['content-security-policy']).toContain(
+      "default-src 'self'",
+    );
+    expect(response.headers['x-frame-options']).toBe('DENY');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('returns a validation response for malformed JSON', async () => {
+    const response = await request(createApp())
+      .post('/api/action-cards')
+      .set('Content-Type', 'application/json')
+      .send('{');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'Invalid JSON body' });
+  });
+
+  it('never exposes internal error details or stack traces', async () => {
+    const app = express();
+    app.get('/failure', (_request, _response, next) => {
+      next(new Error('private internal detail'));
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).get('/failure');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({ error: 'Internal server error' });
+    expect(JSON.stringify(response.body)).not.toContain(
+      'private internal detail',
+    );
+  });
+
+  it('serializes Zod validation issues without exposing request data', async () => {
+    const app = express();
+    app.get('/failure', (_request, _response, next) => {
+      const result = z.string().safeParse({ secret: 'private request value' });
+      if (!result.success) {
+        next(result.error);
+      }
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).get('/failure');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Request validation failed');
+    expect(JSON.stringify(response.body)).not.toContain(
+      'private request value',
+    );
+  });
+});
