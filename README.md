@@ -1,5 +1,7 @@
 # LifeBridge
 
+[![CI](https://github.com/4RIVX/LifeBridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/4RIVX/LifeBridge/actions/workflows/ci.yml)
+
 ## Live Demo
 
 Live URL: `https://<your-service>.onrender.com` (replace this placeholder after deployment).
@@ -8,60 +10,119 @@ Live URL: `https://<your-service>.onrender.com` (replace this placeholder after 
 
 ## Chosen Vertical
 
-LifeBridge focuses on life administration: turning scattered notes, forms,
-appointments, and notices into a manageable set of next steps.
+LifeBridge is a **universal bridge between human intent and complex systems**.
+People often have the information they need scattered across notes, voice
+recordings, photos, and documents, but still need help turning it into a clear
+next step. The initial lenses—medical, emergency, and crisis—exercise this idea
+in situations where clarity, caution, and traceable evidence matter.
 
 ## Approach
 
-LifeBridge organizes typed notes and photo, audio, or PDF attachments into a
-structured action card. When Gemini is enabled, validated attachments are sent
-inline for analysis; the extracted or transcribed source text and uncertainty
-remain visible so people can review suggestions before acting. Offline fallback
-analysis uses typed text only.
+LifeBridge accepts typed text and optional photo, audio, or PDF attachments,
+then returns a structured, prioritized action card in the selected lens and
+language. Gemini provides multimodal analysis when configured. A deterministic
+fallback keeps text analysis available without an API key; it does not analyze
+attachment contents offline. Extracted or transcribed attachment text and
+uncertainty remain visible for the user to review.
 
 ## How It Works
 
-Text and an optional file are submitted to `POST /api/analyze`. The server
-validates file type and magic bytes, with a 5 MB upload limit. When configured,
-Gemini receives the text and attachment as separate content parts and returns
-verbatim visible or transcribed text in `sourceText`; the verifier grounds field
-quotes against the user text and `sourceText`, and applies urgency rules to
-both. The client displays that extracted text for review and includes it in
-text downloads. Without Gemini, fallback analyzes typed text only; an
-attachment-only request explains that the file could not be analyzed offline
-and asks for its key details.
+```text
+Text + lens + language + optional file
+                  |
+                  v
+POST /api/analyze -> request validation, 5 MB limit, MIME and magic-byte checks
+                  |
+          +-------+--------+
+          |                |
+          v                v
+ Gemini configured?     No key / demo mode
+ text + inline file     deterministic text fallback
+          |                |
+          +-------+--------+
+                  v
+          Zod ActionCard schema
+                  |
+                  v
+       Verification layer (see below)
+                  |
+                  v
+ Editable action card + reviewable source text
+```
+
+### Verification layer
+
+The model's output is treated as untrusted. Zod checks the card's structure;
+the verifier drops fields whose source quote cannot be found in the user's text
+or the attachment's returned `sourceText`, and warns about fields with
+confidence below 0.5. Rule-based red-flag checks run on both evidence sources
+and enforce an urgency floor the model cannot lower. Model-provided phone
+numbers are not trusted; emergency contact numbers come from the server's
+static regional table. These checks improve traceability and consistency, but
+do not establish that a statement is true or that an action is medically
+appropriate.
+
+The client displays extracted or transcribed `sourceText` so it can be checked
+against the original attachment. Without Gemini, fallback analysis uses typed
+text only; an attachment-only request explains this limitation and asks the
+user to type the key details.
 
 ## Assumptions
 
-- People choose what information to provide and review generated actions before
-  relying on them.
-- Generated suggestions are organizational aids, not professional or emergency
-  advice.
-- The Gemini API key stays on the server and is supplied through environment
-  configuration; no Firebase service is used.
-- LifeBridge does not persist submissions in an application database or browser
-  storage. When Gemini is enabled, submitted text and validated attachments are
-  sent to Google's Gemini API; see [SECURITY.md](SECURITY.md) for the processing
-  and retention caveat.
+- **Not medical advice; no diagnosis.** LifeBridge provides organizational
+  suggestions, not professional assessment or emergency services. Do not delay
+  seeking qualified or emergency help to use the app.
+- Generated cards can be incomplete or wrong. Review the source text and every
+  suggested action; “verified” means checked against the safeguards above, not
+  independently confirmed as fact.
+- LifeBridge does not persist submissions in an application database or
+  browser storage. When Gemini is enabled, submitted text and validated
+  attachments are sent to Google's Gemini API, where Google's terms and
+  retention practices apply. See [SECURITY.md](SECURITY.md).
+- The Gemini API key is configured server-side and is never placed in the
+  client bundle. No Firebase service is used.
+- Emergency numbers are static regional references and may not apply to every
+  location; confirm the correct local number. Uploads are limited to 5 MB and
+  supported file types.
 
 ## Challenge Expectations Mapping
 
-| Expectation                                   | Planned implementation                                                     | Current status                                                               |
-| --------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Messy text, voice, photo, and PDF input       | Text analysis plus capture and server-side extraction                      | Gemini analyzes validated attachments; offline fallback uses typed text only |
-| Structured, verified, prioritized action card | Gemini/fallback generation with Zod validation and visible uncertainties   | Implemented                                                                  |
-| Accessible experience                         | Skip link, page landmarks, lazy routes, title and focus updates            | Implemented                                                                  |
-| Safe service foundation                       | Express security headers, rate limiting, bounded uploads, sanitized errors | Implemented                                                                  |
+| Challenge expectation                         | LifeBridge feature                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Turn messy real-world input into next steps   | Text, voice, photo, and PDF intake; Gemini multimodal analysis; text-only offline fallback            |
+| Produce a structured, prioritized action card | Shared ActionCard schema, lens-specific guidance, urgency, grounded fields, red flags, and actions    |
+| Make output reviewable and safer              | Source text display, quote grounding, confidence warnings, rule-based urgency floors, trusted numbers |
+| Support people using different devices        | Responsive client, keyboard access, skip link, focus management, reduced motion, and accessible UI    |
+| Provide a deployable service                  | Express API, health check, security middleware, CI workflow, and Render deployment configuration      |
 
 ## Architecture
 
-- `src/`: Vite, React, TypeScript, Tailwind, and the accessible client shell.
-- `server/`: Express app, API routes, domain and AI integration areas, and shared
-  error handling.
-- `tests/`: server endpoint/security tests and client accessibility/navigation
-  tests.
-- Production assets are built into `dist/`; the bundled Express entry point is
-  `dist-server/server.js`.
+```text
+LifeBridge/
+├── .github/workflows/ci.yml
+├── public/                 # robots.txt, favicon.svg
+├── src/                    # Vite + React + TypeScript + Tailwind client
+│   ├── hooks/
+│   ├── lib/
+│   └── pages/              # Home, About, Privacy (lazy loaded)
+├── server/                 # Express API
+│   ├── ai/                 # Gemini, fallback, analysis pipeline
+│   ├── domain/
+│   │   ├── lenses/          # Medical, emergency, crisis configuration
+│   │   └── rules/           # Red flags and matching
+│   ├── lib/                 # Error handling and static caching
+│   └── routes/              # Analyze and health endpoints
+├── tests/
+│   ├── ai/                  # Pipeline and golden-fixture tests
+│   ├── client/
+│   ├── domain/
+│   ├── fixtures/            # Ten lens-specific golden inputs
+│   └── server/
+├── dist/                    # Production client build
+├── dist-server/server.js    # Bundled production server
+├── render.yaml
+└── package.json
+```
 
 ## Production Assets
 
@@ -106,12 +167,18 @@ coverage.
 
 Requires Node.js `>=20.19.0`.
 
-1. Install dependencies with `npm ci`.
-2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` to enable Gemini;
-   `DEMO_MODE=true` uses the deterministic fallback.
-3. Run the development servers with `npm run dev`.
-4. Validate with `npm run typecheck`, `npm run lint`, and
-   `npm run test:coverage`.
-5. Build with `npm run build`, then serve the production bundle with `npm start`.
-6. Configure `PORT`, `ALLOWED_ORIGINS`, and `RATE_LIMIT_PER_MIN` for deployment.
-   CI also runs `npm audit --omit=dev`.
+1. Install dependencies: `npm ci`.
+2. Copy `.env.example` to `.env` and optionally set `GEMINI_API_KEY` to enable
+   Gemini. `DEMO_MODE=true` uses the deterministic fallback without a key.
+3. Start the client and API in development: `npm run dev`.
+4. Run checks: `npm run typecheck`, `npm run lint`,
+   `npm run test:coverage`, and `npx prettier --check .`.
+5. Build and run the production server: `npm run build`, then `npm start`.
+   Configure `PORT`, `ALLOWED_ORIGINS`, and `RATE_LIMIT_PER_MIN` as needed.
+6. Deploy the free Render web service from `render.yaml`; provide
+   `GEMINI_API_KEY` privately in Render to enable Gemini. See
+   [DEPLOYMENT.md](DEPLOYMENT.md) for the complete deployment steps and
+   environment-variable reference.
+
+GitHub Actions runs typecheck, lint, coverage tests, formatting, build, and
+`npm audit --omit=dev` for pushes and pull requests targeting `main`.
