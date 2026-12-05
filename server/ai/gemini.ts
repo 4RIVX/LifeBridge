@@ -146,7 +146,7 @@ export async function generateGeminiCard(
       : 'No attachment was provided; set sourceText to an empty string.',
   ].join('\n');
   const response = await client.generateContent({
-    model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
+    model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash',
     contents: [
       {
         role: 'user',

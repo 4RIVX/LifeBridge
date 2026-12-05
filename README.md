@@ -8,6 +8,9 @@ Live URL: `https://<your-service>.onrender.com` (replace this placeholder after 
 
 **Demo mode works with no key.** Set `DEMO_MODE=true` to use deterministic fallback analysis without a Gemini API key. The server also falls back automatically when the key is missing or blank.
 
+When Gemini is enabled, the server defaults to `gemini-3.5-flash`; set
+`GEMINI_MODEL` to use a different model.
+
 ## Chosen Vertical
 
 LifeBridge is a **universal bridge between human intent and complex systems**.

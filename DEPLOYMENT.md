@@ -17,7 +17,7 @@
    deploy the updated commit.
 
 The repository's `render.yaml` sets `NODE_VERSION=20`, `NODE_ENV=production`,
-`DEMO_MODE=false`, and `GEMINI_MODEL=gemini-2.5-flash`. Its
+`DEMO_MODE=false`, and `GEMINI_MODEL=gemini-3.5-flash`. Its
 `GEMINI_API_KEY` entry uses `sync: false` so the value is supplied privately in
 Render rather than stored in the repository.
 
@@ -28,7 +28,7 @@ Render rather than stored in the repository.
 | `NODE_VERSION`       | Render          | Set to `20`; the project requires Node.js `>=20.19.0`.                                                      |
 | `NODE_ENV`           | Render          | Set to `production` for production security headers and behavior.                                           |
 | `DEMO_MODE`          | Render          | Set to `false` to allow Gemini when configured; without a key, analysis still falls back deterministically. |
-| `GEMINI_MODEL`       | No              | Gemini model name; defaults to `gemini-2.5-flash`.                                                          |
+| `GEMINI_MODEL`       | No              | Gemini model name; defaults to `gemini-3.5-flash`.                                                          |
 | `GEMINI_API_KEY`     | For Gemini      | Server-side secret from Google AI Studio; leave unset to use fallback analysis.                             |
 | `PORT`               | Render-assigned | Render provides this automatically. Locally it defaults to `3000`.                                          |
 | `ALLOWED_ORIGINS`    | No              | Comma-separated trusted origins for cross-origin requests; same-origin hosting does not require it.         |

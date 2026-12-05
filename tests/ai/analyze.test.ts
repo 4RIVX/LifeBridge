@@ -86,6 +86,18 @@ describe('analyze', () => {
     expect(parameters.config).not.toHaveProperty('temperature');
   });
 
+  it('uses gemini-3.5-flash when GEMINI_MODEL is unset', async () => {
+    configureGeminiEnvironment();
+    vi.stubEnv('GEMINI_MODEL', '');
+    const client = createClient(JSON.stringify(validCard));
+
+    await analyze(input, 'medical', 'English', { client });
+
+    expect(client.generateContent.mock.calls[0][0].model).toBe(
+      'gemini-3.5-flash',
+    );
+  });
+
   it.each([
     { mimeType: 'image/jpeg' },
     { mimeType: 'application/pdf' },
