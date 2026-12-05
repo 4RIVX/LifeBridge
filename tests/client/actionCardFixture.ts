@@ -5,7 +5,7 @@ export const actionCardFixture: ActionCard = {
   summary: 'Chest pain was reported this morning.',
   sourceText: 'Handwritten note: chest pain reported at 9 AM.',
   urgency: 'URGENT',
-  language: 'en',
+  language: 'English',
   fields: [
     {
       label: 'Symptom',

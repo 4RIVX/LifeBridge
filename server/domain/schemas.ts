@@ -1,6 +1,24 @@
 import { z } from 'zod';
 import { CONFIDENCE_BOUNDS } from '../config.js';
 
+/** Maps the supported language codes to names safe for prompts and cards. */
+export const LANGUAGE_NAMES = {
+  en: 'English',
+  ta: 'Tamil',
+  hi: 'Hindi',
+} as const;
+
+/** Validates the language code accepted from callers. */
+export const LanguageCodeSchema = z.enum(['en', 'ta', 'hi']);
+
+/** Validates display names returned in action cards. */
+export const LanguageNameSchema = z.enum(LANGUAGE_NAMES);
+
+/** Resolves a validated language code to its server-owned display name. */
+export function getLanguageName(language: unknown): LanguageName {
+  return LANGUAGE_NAMES[LanguageCodeSchema.parse(language)];
+}
+
 /** Validates the lens that scopes analysis and safety rules. */
 export const ActionLensSchema = z.enum(['medical', 'emergency', 'crisis']);
 
@@ -49,7 +67,7 @@ export const ActionCardSchema = z
     summary: requiredText,
     sourceText: z.string(),
     urgency: UrgencySchema,
-    language: requiredText,
+    language: LanguageNameSchema,
     fields: z.array(ActionFieldSchema),
     redFlags: z.array(requiredText),
     actions: z.array(ActionSchema),
@@ -59,6 +77,10 @@ export const ActionCardSchema = z
 
 /** The supported perspective used to select analysis rules. */
 export type ActionLens = z.infer<typeof ActionLensSchema>;
+/** A supported language selected by a caller. */
+export type LanguageCode = z.infer<typeof LanguageCodeSchema>;
+/** A supported language display name stored on a card. */
+export type LanguageName = z.infer<typeof LanguageNameSchema>;
 /** The card urgency and action priority levels. */
 export type Urgency = z.infer<typeof UrgencySchema>;
 /** A supported next-step interaction. */

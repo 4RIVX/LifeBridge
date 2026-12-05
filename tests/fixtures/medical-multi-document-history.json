@@ -1,7 +1,7 @@
 {
   "id": "medical-multi-document-history",
   "lens": "medical",
-  "language": "English",
+  "language": "en",
   "region": "IN",
   "input": "Clinic note (2023-04-03): headache after climbing stairs. Discharge summary (2023-04-04): chest pain was denied. Family note (today): face drooping and slurred speech started suddenly.",
   "expected": {

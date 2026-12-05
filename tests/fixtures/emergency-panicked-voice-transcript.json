@@ -1,7 +1,7 @@
 {
   "id": "emergency-panicked-voice-transcript",
   "lens": "emergency",
-  "language": "English",
+  "language": "en",
   "region": "IN",
   "input": "Panicked voice transcript: Help, there is a fire in the apartment and my child is trapped inside. I can't get out.",
   "expected": {

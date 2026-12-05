@@ -1,7 +1,7 @@
 {
   "id": "medical-chest-pain",
   "lens": "medical",
-  "language": "English",
+  "language": "en",
   "region": "IN",
   "input": "I have chest pain since this morning and feel dizzy.",
   "expected": {

@@ -4,16 +4,18 @@ import type { AnalysisResult } from '../../server/ai/analyze.js';
 import type { GeminiClient } from '../../server/ai/gemini.js';
 import { getEmergencyNumbers } from '../../server/domain/emergencyNumbers.js';
 import { getLensConfig } from '../../server/domain/lenses/index.js';
+import { LANGUAGE_NAMES } from '../../server/domain/schemas.js';
 import type {
   ActionCard,
   ActionLens,
+  LanguageCode,
   Urgency,
 } from '../../server/domain/schemas.js';
 
 interface GoldenFixture {
   id: string;
   lens: ActionLens;
-  language: string;
+  language: LanguageCode;
   region: string;
   input: string;
   expected: {
@@ -107,7 +109,7 @@ function createGeminiCard(fixture: GoldenFixture): ActionCard {
     summary: `Fixture summary for ${fixture.id}.`,
     sourceText: '',
     urgency: 'INFO',
-    language: fixture.language,
+    language: LANGUAGE_NAMES[fixture.language],
     fields: fixture.expected.requiredFields.map((label) => ({
       label,
       value: sourceQuote,

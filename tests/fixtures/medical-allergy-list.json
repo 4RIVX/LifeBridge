@@ -1,7 +1,7 @@
 {
   "id": "medical-allergy-list",
   "lens": "medical",
-  "language": "English",
+  "language": "en",
   "region": "IN",
   "input": "Allergy list: peanuts and penicillin. Today I developed throat swelling and a rash after eating peanuts.",
   "expected": {

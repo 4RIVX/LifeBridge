@@ -4,7 +4,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { analyze } from '../ai/analyze.js';
 import { getServerConfig } from '../config.js';
-import { ActionLensSchema } from '../domain/schemas.js';
+import { ActionLensSchema, LanguageCodeSchema } from '../domain/schemas.js';
 import { isSupportedFile } from '../lib/fileSignatures.js';
 
 /** Creates the bounded multipart analysis endpoint and its route-specific limiter. */
@@ -18,7 +18,7 @@ export function createAnalyzeRouter() {
       .optional()
       .default(''),
     lens: ActionLensSchema,
-    language: z.string().trim().min(1),
+    language: LanguageCodeSchema,
   });
   const upload = multer({
     storage: multer.memoryStorage(),

@@ -1,6 +1,10 @@
-import { ActionCardSchema } from '../domain/schemas.js';
+import { ActionCardSchema, LanguageCodeSchema } from '../domain/schemas.js';
 import { getEmergencyNumbers } from '../domain/emergencyNumbers.js';
-import type { ActionCard, ActionLens } from '../domain/schemas.js';
+import type {
+  ActionCard,
+  ActionLens,
+  LanguageCode,
+} from '../domain/schemas.js';
 import { getServerConfig } from '../config.js';
 import type { ServerConfig } from '../config.js';
 import { verify } from '../domain/verifier.js';
@@ -27,15 +31,16 @@ export interface AnalyzeOptions {
 /** Runs Gemini when available and returns verified output from its fallback otherwise.
  * @param input User-provided text to analyze.
  * @param lens Safety and presentation perspective for the result.
- * @param language Requested response language.
+ * @param language Supported response language code.
  * @param options Optional Gemini client and validated attachment.
  */
 export async function analyze(
   input: string,
   lens: ActionLens,
-  language: string,
+  language: LanguageCode,
   options: AnalyzeOptions = {},
 ): Promise<AnalysisResult> {
+  const languageCode = LanguageCodeSchema.parse(language);
   const config = getServerConfig();
   if (
     process.env.DEMO_MODE?.trim().toLowerCase() === 'true' ||
@@ -44,7 +49,7 @@ export async function analyze(
     return analyzeWithFallback(
       input,
       lens,
-      language,
+      languageCode,
       Boolean(options.attachment),
       config,
     );
@@ -54,7 +59,7 @@ export async function analyze(
     try {
       const grounded = await generateGroundedGeminiCard(
         input,
-        language.trim() || 'English',
+        languageCode,
         options.client,
       );
       const parsedCard = ActionCardSchema.parse(grounded.card);
@@ -81,7 +86,7 @@ export async function analyze(
     const rawCard = await generateGeminiCard(
       input,
       lens,
-      language.trim() || 'English',
+      languageCode,
       options.attachment,
       options.client,
     );
@@ -97,7 +102,7 @@ export async function analyze(
     return analyzeWithFallback(
       input,
       lens,
-      language,
+      languageCode,
       Boolean(options.attachment),
       config,
     );
@@ -107,7 +112,7 @@ export async function analyze(
 function analyzeWithFallback(
   input: string,
   lens: ActionLens,
-  language: string,
+  language: LanguageCode,
   hasAttachment: boolean,
   config: ServerConfig,
 ): AnalysisResult {

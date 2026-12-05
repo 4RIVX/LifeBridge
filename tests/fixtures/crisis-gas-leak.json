@@ -1,7 +1,7 @@
 {
   "id": "crisis-gas-leak",
   "lens": "crisis",
-  "language": "English",
+  "language": "en",
   "region": "IN",
   "input": "Building notice: a gas leak is reported on the ground floor, and residents smell gas in the hallway.",
   "expected": {

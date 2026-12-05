@@ -1,7 +1,7 @@
 {
   "id": "crisis-cyclone-alert",
   "lens": "crisis",
-  "language": "English",
+  "language": "en",
   "region": "IN",
   "input": "Official cyclone alert for Bayview district: evacuate low-lying homes before 6 PM.",
   "expected": {

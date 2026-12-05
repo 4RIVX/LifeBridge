@@ -6,8 +6,10 @@ import type {
   ActionCard,
   ActionField,
   ActionLens,
+  LanguageCode,
   Urgency,
 } from '../domain/schemas.js';
+import { getLanguageName } from '../domain/schemas.js';
 
 const detailPatterns: { label: string; pattern: RegExp }[] = [
   {
@@ -33,14 +35,14 @@ const detailPatterns: { label: string; pattern: RegExp }[] = [
 /** Builds a deterministic card when Gemini is unavailable or disabled.
  * @param input Typed user details used for rule matching and grounded fields.
  * @param lens Perspective used to select rules and default actions.
- * @param language Language label recorded on the card.
+ * @param language Supported language code recorded on the card.
  * @param hasAttachment Whether an attachment was supplied but not interpreted.
  * @param config Validated policy values for deterministic extraction.
  */
 export function createFallbackCard(
   input: string,
   lens: ActionLens,
-  language: string,
+  language: LanguageCode,
   hasAttachment = false,
   config: ServerConfig = getServerConfig(),
 ): ActionCard {
@@ -53,7 +55,7 @@ export function createFallbackCard(
     'INFO',
   );
   const fields = extractFields(input, config);
-  const normalizedLanguage = language.trim() || 'English';
+  const languageName = getLanguageName(language);
   const attachmentUnavailableMessage =
     'This file could not be analyzed offline. Type the key details from it and submit again.';
   const summary =
@@ -68,7 +70,7 @@ export function createFallbackCard(
     summary,
     sourceText: '',
     urgency,
-    language: normalizedLanguage,
+    language: languageName,
     fields,
     redFlags: redFlags.map(({ label }) => label),
     actions: (redFlags.length
