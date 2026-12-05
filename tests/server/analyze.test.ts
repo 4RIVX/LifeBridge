@@ -173,6 +173,10 @@ describe('POST /api/analyze', () => {
     );
     expect(response.headers['x-frame-options']).toBe('DENY');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['permissions-policy']).toBe(
+      'microphone=(self), camera=(), geolocation=()',
+    );
+    expect(response.headers['cache-control']).toBe('no-store');
   });
 
   it('returns 429 after ten requests in one minute', async () => {
@@ -195,5 +199,6 @@ describe('POST /api/analyze', () => {
     );
     expect(responses[10].status).toBe(429);
     expect(responses[10].body.error).toContain('Too many analysis requests');
+    expect(responses[10].headers['cache-control']).toBe('no-store');
   });
 });

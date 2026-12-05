@@ -93,7 +93,18 @@ export function createApp({
     }),
   );
   app.use(helmet.frameguard({ action: 'deny' }));
+  app.use((_request, response, next) => {
+    response.setHeader(
+      'Permissions-Policy',
+      'microphone=(self), camera=(), geolocation=()',
+    );
+    next();
+  });
   app.use(compression());
+  app.use('/api', (_request, response, next) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   configureCors(app);
   app.use(
     '/api',

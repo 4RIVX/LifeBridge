@@ -25,6 +25,26 @@ describe('server app', () => {
     expect(policy).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(response.headers['x-frame-options']).toBe('DENY');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['permissions-policy']).toBe(
+      'microphone=(self), camera=(), geolocation=()',
+    );
+  });
+
+  it('sets no-store on successful and unsuccessful API responses', async () => {
+    const app = createApp();
+    const responses = await Promise.all([
+      request(app).get('/api/health'),
+      request(app).get('/api/unknown'),
+      request(app)
+        .post('/api/action-cards')
+        .set('Content-Type', 'application/json')
+        .send('{'),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 404, 400]);
+    expect(
+      responses.every(({ headers }) => headers['cache-control'] === 'no-store'),
+    ).toBe(true);
   });
 
   it('uses the strict content security policy by default outside development', async () => {
