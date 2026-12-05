@@ -1,5 +1,11 @@
 # LifeBridge
 
+## Live Demo
+
+Live URL: `https://<your-service>.onrender.com` (replace this placeholder after deployment).
+
+**Demo mode works with no key.** Set `DEMO_MODE=true` to use deterministic fallback analysis without a Gemini API key. The server also falls back automatically when the key is missing or blank.
+
 ## Chosen Vertical
 
 LifeBridge focuses on life administration: turning scattered notes, forms,
