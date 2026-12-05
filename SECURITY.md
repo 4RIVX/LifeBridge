@@ -36,6 +36,11 @@ numbers are stripped. For attachments, `sourceText` is the model's transcription
 or visible-text extraction, not independent OCR or transcription verification;
 it is displayed so users can review it.
 
+The requested response language is allow-listed to `en`, `ta`, and `hi`. The
+server maps these codes to English, Tamil, and Hindi before constructing prompts
+and rejects all other values, so arbitrary language text cannot inject prompt
+instructions.
+
 For crisis requests without attachments, the app may use Google Search grounding
 with the structured response schema in one Interactions API call. The request
 sets `store: false`; retrieved pages remain untrusted data and are never treated
