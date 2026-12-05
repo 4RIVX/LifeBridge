@@ -4,6 +4,7 @@ import type { ActionLens } from '../../server/domain/schemas.js';
 import { LensSelector } from '../components/LensSelector';
 import { MicRecorder } from '../components/MicRecorder';
 import { ResultCard } from '../components/ResultCard';
+import { SampleInputs } from '../components/SampleInputs';
 import { UploadField } from '../components/UploadField';
 import { useAnalyze } from '../hooks/useAnalyze';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -61,6 +62,8 @@ export default function HomePage() {
           onLensChange={setLens}
           lens={lens}
         />
+
+        <SampleInputs onLensChange={setLens} onTextChange={setText} />
 
         <label className="control-label" htmlFor="situation">
           Describe the situation

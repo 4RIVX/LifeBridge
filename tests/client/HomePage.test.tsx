@@ -103,6 +103,33 @@ describe('home intake and action card flow', () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it.each([
+    ['Messy medical history', 'medical', 'allergic to penicillin'],
+    ['Panicked emergency transcript', 'emergency', 'hallway is filling up'],
+    ['Cyclone alert', 'crisis', 'Cyclone Varuna'],
+  ] as const)(
+    'fills the matching lens and text for the %s example accessibly',
+    async (label, lens, expectedText) => {
+      const { container } = render(<App />);
+      await screen.findByRole('heading', { level: 1 });
+
+      const exampleButton = screen.getByRole('button', { name: label });
+      expect(exampleButton).toHaveAttribute('type', 'button');
+      exampleButton.focus();
+      expect(document.activeElement).toBe(exampleButton);
+      fireEvent.click(exampleButton);
+
+      expect(
+        screen.getByRole('radio', { name: new RegExp(lens, 'i') }),
+      ).toBeChecked();
+      const situation = screen.getByRole<HTMLTextAreaElement>('textbox', {
+        name: 'Describe the situation',
+      });
+      expect(situation.value).toContain(expectedText);
+      expect((await axe(container)).violations).toEqual([]);
+    },
+  );
+
   it('moves through the lens radio group with the keyboard', async () => {
     render(<App />);
     const medicalRadio = await screen.findByRole('radio', { name: 'Medical' });
