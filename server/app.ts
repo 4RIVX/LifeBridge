@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { errorHandler } from './lib/error-handler.js';
+import { setStaticAssetCacheHeaders } from './lib/static-cache.js';
 import { createAnalyzeRouter } from './routes/analyze.js';
 import { healthRouter } from './routes/health.js';
 
@@ -80,6 +81,7 @@ export function createApp({
     dirname(fileURLToPath(import.meta.url)),
     '../dist',
   );
+  const assetsDirectory = resolve(distDirectory, 'assets');
   const indexFile = resolve(distDirectory, 'index.html');
 
   app.set('trust proxy', 1);
@@ -109,7 +111,13 @@ export function createApp({
   app.use('/api', (_request, response) => {
     response.status(404).json({ error: 'Not found' });
   });
-  app.use(express.static(distDirectory, { index: false }));
+  app.use(
+    express.static(distDirectory, {
+      index: false,
+      setHeaders: (response, filePath) =>
+        setStaticAssetCacheHeaders(response, filePath, assetsDirectory),
+    }),
+  );
   app.get(/.*/, (request, response, next) => {
     if (!request.accepts('html') || /\.[^/]+$/.test(request.path)) {
       next();
@@ -119,6 +127,7 @@ export function createApp({
       next();
       return;
     }
+    response.setHeader('Cache-Control', 'no-cache');
     response.sendFile(indexFile, (error) => {
       if (error) {
         next(error);
