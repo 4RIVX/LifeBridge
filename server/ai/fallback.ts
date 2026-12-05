@@ -39,13 +39,19 @@ const detailPatterns: { label: string; pattern: RegExp }[] = [
  * @param hasAttachment Whether an attachment was supplied but not interpreted.
  * @param config Validated policy values for deterministic extraction.
  */
-export function createFallbackCard(
-  input: string,
-  lens: ActionLens,
-  language: LanguageCode,
+export function createFallbackCard({
+  input,
+  lens,
+  language,
   hasAttachment = false,
-  config: ServerConfig = getServerConfig(),
-): ActionCard {
+  config = getServerConfig(),
+}: {
+  input: string;
+  lens: ActionLens;
+  language: LanguageCode;
+  hasAttachment?: boolean;
+  config?: ServerConfig;
+}): ActionCard {
   const lensConfig = getLensConfig(lens);
   const redFlags = findRedFlags(input, lens);
   // Keep offline urgency aligned with the verifier's minimum for each rule.

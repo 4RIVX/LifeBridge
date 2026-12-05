@@ -37,53 +37,7 @@ export function UploadField({
   onPreparationChange,
   children,
 }: UploadFieldProps) {
-  const [previewUrl, setPreviewUrl] = useState('');
-
-  useEffect(() => {
-    if (!upload?.type.startsWith('image/')) {
-      setPreviewUrl('');
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(upload);
-    setPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [upload]);
-
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const selectedFile = input.files?.[0];
-    onError('');
-    onUploadChange(null);
-    if (!selectedFile) {
-      return;
-    }
-
-    if (selectedFile.size > 5 * 1024 * 1024) {
-      onError('Choose a file that is no larger than 5 MB.');
-      input.value = '';
-      return;
-    }
-    if (!acceptedFileTypes.split(',').includes(selectedFile.type)) {
-      onError('Choose a supported image, audio recording, or PDF file.');
-      input.value = '';
-      return;
-    }
-
-    onPreparationChange(true);
-    try {
-      onUploadChange(await prepareUpload(selectedFile));
-    } catch (uploadError) {
-      onError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : 'This file could not be prepared for upload.',
-      );
-      input.value = '';
-    } finally {
-      onPreparationChange(false);
-    }
-  }
+  const previewUrl = useUploadPreview(upload);
 
   return (
     <>
@@ -101,7 +55,13 @@ export function UploadField({
               .filter(Boolean)
               .join(' ')}
             id="file-upload"
-            onChange={(event) => void handleFileChange(event)}
+            onChange={(event) =>
+              void prepareSelectedFile(event, {
+                onUploadChange,
+                onError,
+                onPreparationChange,
+              })
+            }
             type="file"
           />
         </div>
@@ -128,4 +88,59 @@ export function UploadField({
       )}
     </>
   );
+}
+
+function useUploadPreview(upload: File | null) {
+  const [previewUrl, setPreviewUrl] = useState('');
+  useEffect(() => {
+    if (!upload?.type.startsWith('image/')) {
+      setPreviewUrl('');
+      return;
+    }
+    const objectUrl = URL.createObjectURL(upload);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [upload]);
+  return previewUrl;
+}
+
+async function prepareSelectedFile(
+  event: ChangeEvent<HTMLInputElement>,
+  callbacks: Pick<
+    UploadFieldProps,
+    'onUploadChange' | 'onError' | 'onPreparationChange'
+  >,
+) {
+  const input = event.currentTarget;
+  const selectedFile = input.files?.[0];
+  callbacks.onError('');
+  callbacks.onUploadChange(null);
+  if (!selectedFile) {
+    return;
+  }
+  if (selectedFile.size > 5 * 1024 * 1024) {
+    callbacks.onError('Choose a file that is no larger than 5 MB.');
+    input.value = '';
+    return;
+  }
+  if (!acceptedFileTypes.split(',').includes(selectedFile.type)) {
+    callbacks.onError(
+      'Choose a supported image, audio recording, or PDF file.',
+    );
+    input.value = '';
+    return;
+  }
+  callbacks.onPreparationChange(true);
+  try {
+    callbacks.onUploadChange(await prepareUpload(selectedFile));
+  } catch (uploadError) {
+    callbacks.onError(
+      uploadError instanceof Error
+        ? uploadError.message
+        : 'This file could not be prepared for upload.',
+    );
+    input.value = '';
+  } finally {
+    callbacks.onPreparationChange(false);
+  }
 }

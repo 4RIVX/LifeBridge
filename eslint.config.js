@@ -29,6 +29,19 @@ export default tseslint.config(
     },
   },
   {
+    files: ['server/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
+    rules: {
+      complexity: ['error', 10],
+      'max-depth': ['error', 3],
+      'max-lines': ['error', { max: 250 }],
+      'max-lines-per-function': [
+        'error',
+        { max: 60, skipBlankLines: true, skipComments: true },
+      ],
+      'max-params': ['error', 4],
+    },
+  },
+  {
     files: ['vite.config.ts', 'tests/**/*.ts'],
     languageOptions: {
       globals: {

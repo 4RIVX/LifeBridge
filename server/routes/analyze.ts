@@ -10,28 +10,10 @@ import { isSupportedFile } from '../lib/fileSignatures.js';
 /** Creates the bounded multipart analysis endpoint and its route-specific limiter. */
 export function createAnalyzeRouter() {
   const config = getServerConfig();
-  const analyzeRequestSchema = z
-    .object({
-      text: z
-        .string()
-        .trim()
-        .max(config.maxAnalyzeTextCharacters)
-        .optional()
-        .default(''),
-      lens: ActionLensSchema,
-      language: LanguageCodeSchema,
-    })
-    .strict();
-  const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: {
-      fileSize: config.maxUploadBytes,
-      files: config.multipartMaxFiles,
-      fields: config.multipartMaxFields,
-      fieldSize: config.multipartFieldSizeBytes,
-      parts: config.multipartMaxParts,
-    },
-  });
+  const analyzeRequestSchema = createAnalyzeRequestSchema(
+    config.maxAnalyzeTextCharacters,
+  );
+  const upload = createUploadMiddleware(config);
   const analyzeRouter = Router();
 
   analyzeRouter.post(
@@ -76,6 +58,34 @@ export function createAnalyzeRouter() {
   );
 
   return analyzeRouter;
+}
+
+function createAnalyzeRequestSchema(maxAnalyzeTextCharacters: number) {
+  return z
+    .object({
+      text: z
+        .string()
+        .trim()
+        .max(maxAnalyzeTextCharacters)
+        .optional()
+        .default(''),
+      lens: ActionLensSchema,
+      language: LanguageCodeSchema,
+    })
+    .strict();
+}
+
+function createUploadMiddleware(config: ReturnType<typeof getServerConfig>) {
+  return multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: config.maxUploadBytes,
+      files: config.multipartMaxFiles,
+      fields: config.multipartMaxFields,
+      fieldSize: config.multipartFieldSizeBytes,
+      parts: config.multipartMaxParts,
+    },
+  });
 }
 
 function createMultipartParser(upload: ReturnType<typeof multer>) {

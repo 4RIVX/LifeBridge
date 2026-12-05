@@ -28,81 +28,98 @@ export function verify(
   lowConfidenceThreshold = DEFAULT_LOW_CONFIDENCE_THRESHOLD,
   groundedEvidence = '',
 ): VerificationResult {
+  const phoneWarnings: string[] = [];
+  const parsedCard = ActionCardSchema.parse(
+    stripPhones(rawCard, phoneWarnings),
+  );
+  const filtered = filterUngroundedFields(
+    input,
+    parsedCard,
+    groundedEvidence,
+    lowConfidenceThreshold,
+  );
+  const urgency = applyUrgencyFloor(input, parsedCard, groundedEvidence);
+  const warnings = [
+    ...phoneWarnings,
+    ...filtered.warnings,
+    ...urgency.warnings,
+  ];
+  const card: ActionCard = {
+    ...parsedCard,
+    urgency: urgency.value,
+    fields: filtered.fields,
+    redFlags: [...new Set([...parsedCard.redFlags, ...urgency.redFlags])],
+    disclaimers: addDisclaimers(parsedCard.disclaimers),
+  };
+  return { card, droppedFields: filtered.droppedFields, warnings };
+}
+
+function filterUngroundedFields(
+  input: string,
+  card: ActionCard,
+  groundedEvidence: string,
+  lowConfidenceThreshold: number,
+) {
   const droppedFields: ActionField[] = [];
   const warnings: string[] = [];
-  const parsedCard = ActionCardSchema.parse(
-    stripModelPhones(rawCard, warnings),
-  );
-  // Keep each evidence source separate and use token boundaries for quotes.
-  const evidenceSources = [input, parsedCard.sourceText, groundedEvidence];
-  const normalizedEvidence = evidenceSources.map(
+  const evidence = [input, card.sourceText, groundedEvidence].map(
     (source) => ` ${normalizeText(source)} `,
   );
-  const fields = parsedCard.fields.filter((field) => {
-    // Low confidence warns; failed grounding, not the score alone, drops a field.
+  const fields = card.fields.filter((field) => {
     if (field.confidence < lowConfidenceThreshold) {
       warnings.push(
         `Low confidence (${field.confidence}) for field "${field.label}".`,
       );
     }
-
-    if (
-      !normalizedEvidence.some((normalizedText) =>
-        isQuoteFound(normalizedText, field.sourceQuote),
-      )
-    ) {
-      droppedFields.push(field);
-      warnings.push(
-        `Dropped field "${field.label}" because its source quote was not found in the provided text, attachment source text, or grounded evidence.`,
-      );
-      return false;
+    if (evidence.some((source) => isQuoteFound(source, field.sourceQuote))) {
+      return true;
     }
-
-    return true;
+    droppedFields.push(field);
+    warnings.push(
+      `Dropped field "${field.label}" because its source quote was not found in the provided text, attachment source text, or grounded evidence.`,
+    );
+    return false;
   });
+  return { fields, droppedFields, warnings };
+}
 
-  const redFlagMatches = findRedFlags(input, parsedCard.lens);
-  for (const source of [parsedCard.sourceText, groundedEvidence]) {
-    for (const match of findRedFlags(source, parsedCard.lens)) {
-      if (!redFlagMatches.some(({ id }) => id === match.id)) {
-        redFlagMatches.push(match);
-      }
-    }
-  }
-  // Combine every evidence source while keeping the urgency floor monotonic.
-  const urgencyFloor = redFlagMatches.reduce<Urgency>(
-    (floor, match) =>
-      URGENCY_RANK[match.urgency] > URGENCY_RANK[floor] ? match.urgency : floor,
+function applyUrgencyFloor(
+  input: string,
+  card: ActionCard,
+  groundedEvidence: string,
+) {
+  const matches = [input, card.sourceText, groundedEvidence]
+    .flatMap((source) => findRedFlags(source, card.lens))
+    .filter(
+      (match, index, all) =>
+        all.findIndex((candidate) => candidate.id === match.id) === index,
+    );
+  const floor = matches.reduce<Urgency>(
+    (urgency, match) =>
+      URGENCY_RANK[match.urgency] > URGENCY_RANK[urgency]
+        ? match.urgency
+        : urgency,
     'INFO',
   );
-  const urgency =
-    URGENCY_RANK[parsedCard.urgency] < URGENCY_RANK[urgencyFloor]
-      ? urgencyFloor
-      : parsedCard.urgency;
-
-  if (urgency !== parsedCard.urgency) {
-    warnings.push(
-      `Urgency raised from ${parsedCard.urgency} to ${urgency} based on detected red flags.`,
+  const value =
+    URGENCY_RANK[card.urgency] < URGENCY_RANK[floor] ? floor : card.urgency;
+  const warnings = matches.map(
+    (match) => `Detected possible red flag: ${match.label}.`,
+  );
+  if (value !== card.urgency) {
+    warnings.unshift(
+      `Urgency raised from ${card.urgency} to ${value} based on detected red flags.`,
     );
   }
+  return { value, redFlags: matches.map((match) => match.label), warnings };
+}
 
-  const detectedRedFlags = redFlagMatches.map((match) => match.label);
-  for (const label of detectedRedFlags) {
-    warnings.push(`Detected possible red flag: ${label}.`);
-  }
+function addDisclaimers(disclaimers: string[]) {
+  return [...new Set([...disclaimers, ...requiredDisclaimers])];
+}
 
-  const card: ActionCard = {
-    ...parsedCard,
-    urgency,
-    fields,
-    redFlags: [...new Set([...parsedCard.redFlags, ...detectedRedFlags])],
-    actions: parsedCard.actions,
-    disclaimers: [
-      ...new Set([...parsedCard.disclaimers, ...requiredDisclaimers]),
-    ],
-  };
-
-  return { card, droppedFields, warnings };
+function stripPhones(rawCard: unknown, warnings: string[]) {
+  return stripModelPhones(rawCard, warnings);
 }
 
 function stripModelPhones(rawCard: unknown, warnings: string[]): unknown {

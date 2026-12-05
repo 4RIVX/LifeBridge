@@ -73,13 +73,18 @@ export function createApp({
 }: { production?: boolean } = {}) {
   const app = express();
   const config = getServerConfig();
-  const distDirectory = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    '../dist',
-  );
-  const assetsDirectory = resolve(distDirectory, 'assets');
-  const indexFile = resolve(distDirectory, 'index.html');
+  applySecurityMiddleware(app, config, production);
+  applyApiRoutes(app, config);
+  applyStaticAssets(app, config);
+  app.use(errorHandler);
+  return app;
+}
 
+function applySecurityMiddleware(
+  app: express.Express,
+  config: ReturnType<typeof getServerConfig>,
+  production: boolean,
+) {
   app.set('trust proxy', config.trustProxyHops);
   app.use(
     helmet({
@@ -112,12 +117,30 @@ export function createApp({
       message: { error: 'Too many requests. Please try again later.' },
     }),
   );
+}
+
+function applyApiRoutes(
+  app: express.Express,
+  config: ReturnType<typeof getServerConfig>,
+) {
   app.use(express.json({ limit: config.jsonBodyLimitBytes }));
   app.use('/api/health', healthRouter);
   app.use('/api/analyze', createAnalyzeRouter());
   app.use('/api', (_request, response) => {
     response.status(404).json({ error: 'Not found' });
   });
+}
+
+function applyStaticAssets(
+  app: express.Express,
+  config: ReturnType<typeof getServerConfig>,
+) {
+  const distDirectory = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../dist',
+  );
+  const assetsDirectory = resolve(distDirectory, 'assets');
+  const indexFile = resolve(distDirectory, 'index.html');
   app.use(
     express.static(distDirectory, {
       index: false,
@@ -149,7 +172,4 @@ export function createApp({
   app.use((_request, response) => {
     response.status(404).json({ error: 'Not found' });
   });
-  app.use(errorHandler);
-
-  return app;
 }

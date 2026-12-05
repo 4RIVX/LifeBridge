@@ -40,88 +40,84 @@ export async function analyze(
   language: LanguageCode,
   options: AnalyzeOptions = {},
 ): Promise<AnalysisResult> {
-  const languageCode = LanguageCodeSchema.parse(language);
-  const config = getServerConfig();
-  if (
-    process.env.DEMO_MODE?.trim().toLowerCase() === 'true' ||
-    (!options.client && !process.env.GEMINI_API_KEY?.trim())
-  ) {
-    return analyzeWithFallback(
-      input,
-      lens,
-      languageCode,
-      Boolean(options.attachment),
-      config,
-    );
+  const context = {
+    input,
+    lens,
+    language: LanguageCodeSchema.parse(language),
+    options,
+    config: getServerConfig(),
+  };
+  if (resolveMode(options) === 'fallback') {
+    return runFallback(context);
   }
-
-  if (lens === 'crisis' && !options.attachment) {
-    try {
-      const grounded = await generateGroundedGeminiCard(
-        input,
-        languageCode,
-        options.client,
-      );
-      const parsedCard = ActionCardSchema.parse(grounded.card);
-      if (parsedCard.lens !== lens) {
-        throw new Error('Gemini returned an unexpected action lens');
-      }
-      return {
-        ...verify(
-          input,
-          parsedCard,
-          config.lowConfidenceThreshold,
-          grounded.groundedEvidence,
-        ),
-        source: 'gemini',
-        groundedEvidence: grounded.groundedEvidence,
-        sourceUrls: grounded.sourceUrls,
-      };
-    } catch {
-      // Search grounding is optional; fall through to the existing Gemini path.
-    }
-  }
-
   try {
-    const rawCard = await generateGeminiCard(
-      input,
-      lens,
-      languageCode,
-      options.attachment,
-      options.client,
-    );
-    const parsedCard = ActionCardSchema.parse(rawCard);
-    if (parsedCard.lens !== lens) {
-      throw new Error('Gemini returned an unexpected action lens');
-    }
-    return {
-      ...verify(input, parsedCard, config.lowConfidenceThreshold),
-      source: 'gemini',
-    };
+    return await runGemini(context);
   } catch {
-    return analyzeWithFallback(
-      input,
-      lens,
-      languageCode,
-      Boolean(options.attachment),
-      config,
-    );
+    return runFallback(context);
   }
 }
 
-function analyzeWithFallback(
-  input: string,
-  lens: ActionLens,
-  language: LanguageCode,
-  hasAttachment: boolean,
-  config: ServerConfig,
-): AnalysisResult {
-  const parsedCard = ActionCardSchema.parse(
-    createFallbackCard(input, lens, language, hasAttachment, config),
-  );
-  const verified = verify(input, parsedCard, config.lowConfidenceThreshold);
+function resolveMode(options: AnalyzeOptions): 'gemini' | 'fallback' {
+  return process.env.DEMO_MODE?.trim().toLowerCase() === 'true' ||
+    (!options.client && !process.env.GEMINI_API_KEY?.trim())
+    ? 'fallback'
+    : 'gemini';
+}
+
+interface AnalyzerContext {
+  input: string;
+  lens: ActionLens;
+  language: LanguageCode;
+  options: AnalyzeOptions;
+  config: ServerConfig;
+}
+
+async function runGemini(context: AnalyzerContext): Promise<AnalysisResult> {
+  const { input, lens, language, options } = context;
+  if (lens === 'crisis' && !options.attachment) {
+    try {
+      const grounded = await generateGroundedGeminiCard({
+        input,
+        language,
+        client: options.client,
+      });
+      return finalizeCard({
+        ...context,
+        rawCard: grounded.card,
+        groundedEvidence: grounded.groundedEvidence,
+        sourceUrls: grounded.sourceUrls,
+        source: 'gemini',
+      });
+    } catch {
+      // Grounding is optional; ordinary Gemini generation remains available.
+    }
+  }
+  const rawCard = await generateGeminiCard({
+    input,
+    lens,
+    language,
+    attachment: options.attachment,
+    client: options.client,
+  });
+  return finalizeCard({ ...context, rawCard, source: 'gemini' });
+}
+
+function runFallback(context: AnalyzerContext): AnalysisResult {
+  const { input, lens, language, options, config } = context;
+  const rawCard = createFallbackCard({
+    input,
+    lens,
+    language,
+    hasAttachment: Boolean(options.attachment),
+    config,
+  });
+  const verified = finalizeCard({
+    ...context,
+    rawCard,
+    source: 'fallback',
+  });
   const emergencyActions: ActionCard['actions'] =
-    hasAttachment && !input.trim()
+    options.attachment && !input.trim()
       ? getEmergencyNumbers().map(({ label, phone }) => ({
           title: label,
           why: 'This number comes from the default emergency table; verify it works in your location.',
@@ -130,12 +126,40 @@ function analyzeWithFallback(
           phone,
         }))
       : [];
-  const card = emergencyActions.length
+  return emergencyActions.length
     ? {
-        ...verified.card,
-        actions: [...verified.card.actions, ...emergencyActions],
+        ...verified,
+        card: {
+          ...verified.card,
+          actions: [...verified.card.actions, ...emergencyActions],
+        },
       }
-    : verified.card;
+    : verified;
+}
 
-  return { ...verified, card, source: 'fallback' };
+interface FinalizeOptions extends AnalyzerContext {
+  rawCard: unknown;
+  source: 'gemini' | 'fallback';
+  groundedEvidence?: string;
+  sourceUrls?: string[];
+}
+
+function finalizeCard(options: FinalizeOptions): AnalysisResult {
+  const parsedCard = ActionCardSchema.parse(options.rawCard);
+  if (parsedCard.lens !== options.lens) {
+    throw new Error('Gemini returned an unexpected action lens');
+  }
+  return {
+    ...verify(
+      options.input,
+      parsedCard,
+      options.config.lowConfidenceThreshold,
+      options.groundedEvidence,
+    ),
+    source: options.source,
+    ...(options.groundedEvidence
+      ? { groundedEvidence: options.groundedEvidence }
+      : {}),
+    ...(options.sourceUrls ? { sourceUrls: options.sourceUrls } : {}),
+  };
 }

@@ -28,28 +28,6 @@ export function LensSelector({
   onLensChange,
   onLanguageChange,
 }: LensSelectorProps) {
-  function moveLensWithKeyboard(event: KeyboardEvent<HTMLInputElement>) {
-    const direction =
-      event.key === 'ArrowRight' || event.key === 'ArrowDown'
-        ? 1
-        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-          ? -1
-          : 0;
-    if (!direction) {
-      return;
-    }
-
-    event.preventDefault();
-    const currentIndex = lensOptions.findIndex(
-      (option) => option.value === lens,
-    );
-    const nextIndex =
-      (currentIndex + direction + lensOptions.length) % lensOptions.length;
-    const nextLens = lensOptions[nextIndex].value;
-    onLensChange(nextLens);
-    document.getElementById(`lens-${nextLens}`)?.focus();
-  }
-
   return (
     <>
       <fieldset
@@ -69,7 +47,9 @@ export function LensSelector({
                 id={`lens-${option.value}`}
                 name="lens"
                 onChange={() => onLensChange(option.value)}
-                onKeyDown={moveLensWithKeyboard}
+                onKeyDown={(event) =>
+                  moveLensWithKeyboard(event, lens, onLensChange)
+                }
                 type="radio"
                 value={option.value}
               />
@@ -79,6 +59,49 @@ export function LensSelector({
         </div>
       </fieldset>
 
+      <LanguageSelect
+        error={error}
+        language={language}
+        onLanguageChange={onLanguageChange}
+      />
+    </>
+  );
+}
+
+function moveLensWithKeyboard(
+  event: KeyboardEvent<HTMLInputElement>,
+  lens: ActionLens,
+  onLensChange: (lens: ActionLens) => void,
+) {
+  const direction =
+    event.key === 'ArrowRight' || event.key === 'ArrowDown'
+      ? 1
+      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+        ? -1
+        : 0;
+  if (!direction) {
+    return;
+  }
+  event.preventDefault();
+  const currentIndex = lensOptions.findIndex((option) => option.value === lens);
+  const nextIndex =
+    (currentIndex + direction + lensOptions.length) % lensOptions.length;
+  const nextLens = lensOptions[nextIndex].value;
+  onLensChange(nextLens);
+  document.getElementById(`lens-${nextLens}`)?.focus();
+}
+
+function LanguageSelect({
+  error,
+  language,
+  onLanguageChange,
+}: {
+  error: string;
+  language: string;
+  onLanguageChange: (language: string) => void;
+}) {
+  return (
+    <>
       <label className="control-label" htmlFor="language">
         Response language
       </label>
