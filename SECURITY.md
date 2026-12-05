@@ -69,6 +69,11 @@ The `/api/analyze` endpoint has its own 10-requests-per-minute limit, in
 addition to the configurable API-wide limit. Deploy behind HTTPS, keep
 dependencies updated, and restrict `ALLOWED_ORIGINS` to trusted origins.
 
+Dependabot checks npm dependencies and GitHub Actions weekly and can open
+updates for review. The CodeQL workflow analyzes JavaScript and TypeScript on
+pushes and pull requests targeting `main`, and on a weekly schedule; findings
+are reported through GitHub code scanning.
+
 ## Reporting a vulnerability
 
 Please report suspected vulnerabilities privately to the project maintainers.
