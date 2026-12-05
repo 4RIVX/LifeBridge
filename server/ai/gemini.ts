@@ -129,11 +129,16 @@ export async function generateGeminiCard(
   injectedClient?: GeminiClient,
 ): Promise<unknown> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!injectedClient && !apiKey) {
-    throw new Error('Gemini API key is not configured');
+  let client: GeminiClient;
+  if (injectedClient) {
+    client = injectedClient;
+  } else {
+    if (!apiKey) {
+      throw new Error('Gemini API key is not configured');
+    }
+    client = createGeminiClient(apiKey);
   }
 
-  const client = injectedClient ?? createGeminiClient(apiKey!);
   const lensConfig = getLensConfig(lens);
   const prompt = [
     `Create a structured action card for the ${lens} lens in ${language}.`,
