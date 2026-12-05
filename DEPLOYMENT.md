@@ -10,7 +10,7 @@
    configured, the server uses its deterministic fallback.
 4. Apply the Blueprint and deploy. Render runs `npm ci && npm run build`, then
    starts the service with `npm start`. Render assigns `PORT` automatically.
-5. After deployment, open `https://<your-service>.onrender.com/api/health` and
+5. After deployment, open `https://lifebridge-zi8j.onrender.com/api/health` and
    confirm it returns `{"status":"ok"}`. Open the service root URL to check the
    client. Render also uses `/api/health` for its health check.
 6. For later releases, push changes to the connected branch and let Render
