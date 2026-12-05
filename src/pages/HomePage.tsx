@@ -240,8 +240,10 @@ export default function HomePage() {
     setError('');
     setCopyMessage('');
     setResult(null);
-    if (!text.trim()) {
-      setError('Describe the situation before creating an action card.');
+    if (!text.trim() && !upload) {
+      setError(
+        'Describe the situation or attach a file before creating an action card.',
+      );
       return;
     }
 
@@ -429,13 +431,12 @@ export default function HomePage() {
           maxLength={8000}
           onChange={(event) => setText(event.currentTarget.value)}
           placeholder="What happened? Include the details that feel important."
-          required
           rows={6}
           value={text}
         />
         <p className="field-hint" id="situation-hint">
-          Add a short description to create a card. You can also attach a file
-          or recording.
+          Add a short description, attach a file, or both. If offline analysis
+          cannot read the file, type its key details.
         </p>
 
         <div className="upload-controls">

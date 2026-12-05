@@ -39,6 +39,7 @@ export function createFallbackCard(
   input: string,
   lens: ActionLens,
   language: string,
+  hasAttachment = false,
 ): ActionCard {
   const lensConfig = getLensConfig(lens);
   const redFlags = findRedFlags(input, lens);
@@ -49,9 +50,14 @@ export function createFallbackCard(
   );
   const fields = extractFields(input);
   const normalizedLanguage = language.trim() || 'English';
-  const summary = redFlags.length
-    ? `Possible concern detected: ${redFlags.map(({ label }) => label).join(', ')}.`
-    : summarizeInput(input);
+  const attachmentUnavailableMessage =
+    'This file could not be analyzed offline. Type the key details from it and submit again.';
+  const summary =
+    hasAttachment && !input.trim()
+      ? attachmentUnavailableMessage
+      : redFlags.length
+        ? `Possible concern detected: ${redFlags.map(({ label }) => label).join(', ')}.`
+        : summarizeInput(input);
 
   return {
     lens,
@@ -71,6 +77,11 @@ export function createFallbackCard(
     disclaimers: [
       'This action card is informational and is not a diagnosis or substitute for professional advice.',
       'If anyone is in immediate danger, contact local emergency services.',
+      ...(hasAttachment && input.trim()
+        ? [
+            'The attachment was not analyzed by the offline fallback; only your typed details were used.',
+          ]
+        : []),
     ],
   };
 }

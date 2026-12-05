@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActionCardSchema } from '../../server/domain/schemas.js';
+import { getEmergencyNumbers } from '../../server/domain/emergencyNumbers.js';
 import { createApp } from '../../server/app.js';
 
 const supportedFiles = [
@@ -131,6 +132,32 @@ describe('POST /api/analyze', () => {
     expect(response.status).toBe(200);
     expect(ActionCardSchema.safeParse(response.body.card).success).toBe(true);
     expect(response.body.source).toBe('fallback');
+  });
+
+  it('returns an offline fallback for an attachment-only request', async () => {
+    enableFallback();
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('lens', 'medical')
+      .field('language', 'English')
+      .attach('file', Buffer.from('%PDF-1.7'), {
+        filename: 'report.pdf',
+        contentType: 'application/pdf',
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.source).toBe('fallback');
+    expect(ActionCardSchema.safeParse(response.body.card).success).toBe(true);
+    expect(response.body.card.summary).toContain(
+      'could not be analyzed offline',
+    );
+    expect(response.body.card.sourceText).toBe('');
+    expect(response.body.card.fields).toEqual([]);
+    expect(
+      response.body.card.actions
+        .map(({ phone }: { phone?: string }) => phone)
+        .filter(Boolean),
+    ).toEqual(getEmergencyNumbers().map(({ phone }) => phone));
   });
 
   it('returns a verified fallback card with security headers', async () => {

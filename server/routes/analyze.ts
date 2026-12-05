@@ -8,7 +8,7 @@ import { ActionLensSchema } from '../domain/schemas.js';
 const megabyte = 1024 * 1024;
 
 const analyzeRequestSchema = z.object({
-  text: z.string().trim().min(1).max(8000),
+  text: z.string().trim().max(8000).optional().default(''),
   lens: ActionLensSchema,
   language: z.string().trim().min(1),
 });
@@ -54,6 +54,10 @@ export function createAnalyzeRouter() {
 
       if (request.file && !isSupportedFile(request.file)) {
         response.status(415).json({ error: 'Unsupported file type' });
+        return;
+      }
+      if (!text && !request.file) {
+        response.status(400).json({ error: 'Request validation failed' });
         return;
       }
 

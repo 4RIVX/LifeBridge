@@ -4,6 +4,7 @@ import type { ActionCard } from '../../server/domain/schemas.js';
 import { analyze } from '../../server/ai/analyze.js';
 import type { AnalysisResult } from '../../server/ai/analyze.js';
 import type { GeminiClient } from '../../server/ai/gemini.js';
+import { getEmergencyNumbers } from '../../server/domain/emergencyNumbers.js';
 
 const input = 'I have chest pain since this morning.';
 
@@ -159,6 +160,29 @@ describe('analyze', () => {
     expect(result.source).toBe('fallback');
     expectVerifiedCard(result, input);
     expect(result.card.urgency).toBe('URGENT');
+  });
+
+  it('explains an attachment-only request in fallback and uses table numbers', async () => {
+    vi.stubEnv('DEMO_MODE', 'false');
+    vi.stubEnv('GEMINI_API_KEY', '');
+    const attachment = {
+      data: Buffer.from('%PDF-1.7'),
+      mimeType: 'application/pdf',
+    };
+
+    const result = await analyze('', 'medical', 'English', { attachment });
+
+    const emergencyNumbers = getEmergencyNumbers().map(({ phone }) => phone);
+    expect(result.source).toBe('fallback');
+    expect(ActionCardSchema.safeParse(result.card).success).toBe(true);
+    expect(result.card.summary).toContain('could not be analyzed offline');
+    expect(result.card.sourceText).toBe('');
+    expect(result.card.fields).toEqual([]);
+    expect(
+      result.card.actions
+        .map(({ phone }) => phone)
+        .filter((phone): phone is string => Boolean(phone)),
+    ).toEqual(emergencyNumbers);
   });
 
   it('uses a verified fallback card in demo mode even when Gemini is configured', async () => {

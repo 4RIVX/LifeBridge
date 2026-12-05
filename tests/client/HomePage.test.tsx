@@ -300,4 +300,31 @@ describe('home intake and action card flow', () => {
     expect((formData.get('file') as File).name).toBe('scene.png');
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it('submits a file without typed text', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(response({ card: actionCard, source: 'fallback' }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+    await screen.findByRole('heading', { level: 1 });
+    const file = new File(['%PDF-1.7'], 'report.pdf', {
+      type: 'application/pdf',
+    });
+
+    fireEvent.change(
+      screen.getByLabelText('Add a photo, recording, or PDF (optional)'),
+      { target: { files: [file] } },
+    );
+    expect(await screen.findByText('report.pdf')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create my action card' }),
+    );
+
+    await screen.findByRole('heading', { name: 'A clear next step' });
+    const requestOptions = fetchMock.mock.calls[0][1];
+    const formData = requestOptions?.body as FormData;
+    expect(formData.get('text')).toBe('');
+    expect(formData.get('file')).toBeInstanceOf(File);
+  });
 });
