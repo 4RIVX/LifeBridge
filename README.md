@@ -34,7 +34,7 @@ uncertainty remain visible for the user to review.
 Text + lens + language + optional file
                   |
                   v
-POST /api/analyze -> request validation, 5 MB limit, MIME and magic-byte checks
+POST /api/analyze -> request validation, configured upload limit, MIME and signature checks
                   |
           +-------+--------+
           |                |
@@ -53,8 +53,10 @@ POST /api/analyze -> request validation, 5 MB limit, MIME and magic-byte checks
  Editable action card + reviewable source text
 ```
 
-The analyze endpoint is limited to 10 requests per minute, in addition to the
-general API rate limit.
+The analyze endpoint defaults to 10 requests per rate-limit window, in addition
+to the general API limit. Set `ANALYZE_RATE_LIMIT_PER_MIN` or
+`RATE_LIMIT_PER_MIN` to override each limit; see [DEPLOYMENT.md](DEPLOYMENT.md)
+for the validated runtime settings.
 
 ### Verification layer
 
@@ -88,8 +90,9 @@ user to type the key details.
 - The Gemini API key is configured server-side and is never placed in the
   client bundle. No Firebase service is used.
 - Emergency numbers are static regional references and may not apply to every
-  location; confirm the correct local number. Uploads are limited to 5 MB and
-  supported file types.
+  location; confirm the correct local number. The client limits uploads to 5 MB
+  and accepts only supported file types; the server also applies a configurable
+  upload limit.
 
 ## Challenge Expectations Mapping
 
@@ -103,8 +106,12 @@ user to type the key details.
 
 ## Architecture
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the request data flow, module
+responsibilities, and trust boundaries.
+
 ```text
 LifeBridge/
+├── ARCHITECTURE.md          # Request flow, module responsibilities, trust boundaries
 ├── .github/workflows/ci.yml
 ├── public/                 # robots.txt, favicon.svg
 ├── src/                    # Vite + React + TypeScript + Tailwind client
@@ -157,14 +164,14 @@ were not applied, preserving the existing test toolchain and thresholds.
 
 Coverage includes production TypeScript and TSX files under `src/` and
 `server/`; generated bundles and build configuration are excluded. The latest
-`npx vitest run --coverage --passWithNoTests` measurement is:
+`npx vitest run --coverage` measurement is:
 
 | Metric     | Measured | Threshold |
 | ---------- | -------: | --------: |
-| Statements |   87.65% |    85.11% |
-| Branches   |   79.68% |    75.17% |
-| Functions  |   77.41% |    75.04% |
-| Lines      |   87.65% |    85.11% |
+| Statements |   92.27% |    85.11% |
+| Branches   |   85.97% |    75.17% |
+| Functions  |   86.58% |    75.04% |
+| Lines      |   92.27% |    85.11% |
 
 Each global threshold is at least two percentage points below its measured
 coverage.
