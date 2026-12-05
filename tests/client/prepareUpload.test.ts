@@ -18,6 +18,27 @@ describe('prepareUpload', () => {
     expect(createBitmap).not.toHaveBeenCalled();
   });
 
+  it('explains when image preparation is unavailable', async () => {
+    const file = new File(['image'], 'scene.png', { type: 'image/png' });
+    vi.stubGlobal('createImageBitmap', undefined);
+
+    await expect(prepareUpload(file)).rejects.toThrow(
+      'This browser cannot prepare images for upload.',
+    );
+  });
+
+  it('reports image decoding failures without leaking browser details', async () => {
+    const file = new File(['image'], 'scene.png', { type: 'image/png' });
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockRejectedValue(new Error('internal decoder detail')),
+    );
+
+    await expect(prepareUpload(file)).rejects.toThrow(
+      'This image could not be opened. Try another file.',
+    );
+  });
+
   it('preserves images that already fit within the maximum dimensions', async () => {
     const file = new File(['image'], 'small.png', { type: 'image/png' });
     const close = vi.fn();

@@ -31,7 +31,7 @@ export function LensSelector({
   return (
     <>
       <fieldset
-        aria-describedby={error ? 'form-error' : undefined}
+        aria-describedby={error ? 'lens-hint form-error' : 'lens-hint'}
         className="lens-selector"
       >
         <legend>What kind of help do you need?</legend>
@@ -44,6 +44,7 @@ export function LensSelector({
             >
               <input
                 checked={lens === option.value}
+                aria-describedby={error ? 'lens-hint form-error' : 'lens-hint'}
                 id={`lens-${option.value}`}
                 name="lens"
                 onChange={() => onLensChange(option.value)}
@@ -58,6 +59,9 @@ export function LensSelector({
           ))}
         </div>
       </fieldset>
+      <p className="field-hint" id="lens-hint">
+        Choose the perspective that best fits your situation.
+      </p>
 
       <LanguageSelect
         error={error}
@@ -106,7 +110,7 @@ function LanguageSelect({
         Response language
       </label>
       <select
-        aria-describedby={error ? 'form-error' : undefined}
+        aria-describedby={error ? 'language-hint form-error' : 'language-hint'}
         id="language"
         onChange={(event) => onLanguageChange(event.currentTarget.value)}
         value={language}
@@ -117,6 +121,9 @@ function LanguageSelect({
           </option>
         ))}
       </select>
+      <p className="field-hint" id="language-hint">
+        Choose the language for the response and action card.
+      </p>
     </>
   );
 }

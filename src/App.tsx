@@ -21,7 +21,13 @@ function AppShell() {
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
-        <Suspense fallback={<p role="status">Loading page…</p>}>
+        <Suspense
+          fallback={
+            <p aria-live="polite" role="status">
+              Loading page…
+            </p>
+          }
+        >
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />

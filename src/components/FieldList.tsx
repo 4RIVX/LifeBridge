@@ -20,14 +20,17 @@ export function FieldList({ fields, onFieldChange }: FieldListProps) {
               <span>{field.label}</span>
               <input
                 aria-label={`Edit ${field.label}`}
+                aria-describedby={`field-source-${index} field-confidence-${index}`}
                 onChange={(event) =>
                   onFieldChange(index, event.currentTarget.value)
                 }
                 value={field.value}
               />
             </label>
-            <blockquote>“{field.sourceQuote}”</blockquote>
-            <p className="field-confidence">
+            <blockquote id={`field-source-${index}`}>
+              “{field.sourceQuote}”
+            </blockquote>
+            <p className="field-confidence" id={`field-confidence-${index}`}>
               Confidence: {Math.round(field.confidence * 100)}%
             </p>
           </div>

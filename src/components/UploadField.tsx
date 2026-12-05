@@ -49,6 +49,7 @@ export function UploadField({
           <input
             accept={acceptedFileTypes}
             aria-describedby={[
+              'upload-hint',
               error ? 'form-error' : '',
               upload ? 'upload-preview' : '',
             ]
@@ -64,29 +65,69 @@ export function UploadField({
             }
             type="file"
           />
+          <p className="field-hint" id="upload-hint">
+            Supported images, audio recordings, or PDF files up to 5 MB.
+          </p>
         </div>
         {children}
       </div>
 
-      {isRecording && <p role="status">Recording is in progress.</p>}
-      {isPreparing && <p role="status">Preparing your file…</p>}
-      {upload && (
-        <div className="upload-preview" id="upload-preview">
-          {previewUrl && (
-            <img alt={`Preview of ${upload.name}`} src={previewUrl} />
-          )}
-          <span>{upload.name}</span>
-          <button
-            aria-label={`Remove ${upload.name}`}
-            className="text-button"
-            onClick={() => onUploadChange(null)}
-            type="button"
-          >
-            Remove file
-          </button>
-        </div>
+      <UploadStatus isPreparing={isPreparing} isRecording={isRecording} />
+      <UploadPreview
+        onUploadChange={onUploadChange}
+        previewUrl={previewUrl}
+        upload={upload}
+      />
+    </>
+  );
+}
+
+function UploadStatus({
+  isPreparing,
+  isRecording,
+}: Pick<UploadFieldProps, 'isPreparing' | 'isRecording'>) {
+  return (
+    <>
+      {isRecording && (
+        <p aria-live="polite" role="status">
+          Recording is in progress.
+        </p>
+      )}
+      {isPreparing && (
+        <p aria-live="polite" role="status">
+          Preparing your file…
+        </p>
       )}
     </>
+  );
+}
+
+function UploadPreview({
+  upload,
+  previewUrl,
+  onUploadChange,
+}: {
+  upload: File | null;
+  previewUrl: string;
+  onUploadChange: UploadFieldProps['onUploadChange'];
+}) {
+  if (!upload) {
+    return null;
+  }
+
+  return (
+    <div className="upload-preview" id="upload-preview">
+      {previewUrl && <img alt={`Preview of ${upload.name}`} src={previewUrl} />}
+      <span>{upload.name}</span>
+      <button
+        aria-label={`Remove ${upload.name}`}
+        className="text-button"
+        onClick={() => onUploadChange(null)}
+        type="button"
+      >
+        Remove file
+      </button>
+    </div>
   );
 }
 

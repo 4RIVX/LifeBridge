@@ -47,7 +47,6 @@
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
 }
@@ -157,6 +156,7 @@ main p {
 .home-page {
   display: grid;
   width: min(100%, 70rem);
+  min-width: 0;
   gap: 2rem;
   margin: 0 auto;
 }
@@ -180,6 +180,7 @@ main p {
 
 .intake-card,
 .result-card {
+  min-width: 0;
   padding: clamp(1.25rem, 4vw, 2.5rem);
   border: 1px solid #cbd5e1;
   border-radius: 1rem;
@@ -403,6 +404,12 @@ main p {
   gap: 1.5rem;
 }
 
+.result-card,
+.verified-field,
+.result-section {
+  overflow-wrap: anywhere;
+}
+
 .result-card h2 {
   margin: 0;
   color: #172033;
@@ -599,6 +606,11 @@ main p {
 }
 
 @media (max-width: 40rem) {
+  .site-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
   main {
     padding-top: 2.5rem;
     padding-bottom: 2.5rem;
@@ -610,6 +622,55 @@ main p {
 
   .result-actions {
     width: 100%;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :focus-visible {
+    outline-width: 4px;
+  }
+
+  a {
+    text-decoration-thickness: 0.12em;
+  }
+
+  .button,
+  .lens-option,
+  .intake-card select,
+  .intake-card textarea,
+  .editable-field input {
+    border-color: currentColor;
+  }
+
+  .error-message,
+  .red-flags,
+  .disclaimers {
+    border: 2px solid currentColor;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  a {
+    color: LinkText;
+  }
+
+  .button,
+  .lens-option,
+  .intake-card select,
+  .intake-card textarea,
+  .editable-field input {
+    border-color: ButtonText;
+  }
+
+  .error-message,
+  .red-flags,
+  .disclaimers,
+  .urgency-banner {
+    border: 2px solid CanvasText;
   }
 }
 

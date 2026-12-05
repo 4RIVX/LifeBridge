@@ -1,12 +1,24 @@
 import { createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { ResultCard } from '../../src/components/ResultCard';
 import type { AnalysisResult } from '../../src/hooks/useAnalyze';
 import { actionCardFixture } from './actionCardFixture';
 
 const result: AnalysisResult = { card: actionCardFixture, source: 'fallback' };
+const originalClipboard = Object.getOwnPropertyDescriptor(
+  navigator,
+  'clipboard',
+);
+
+afterEach(() => {
+  if (originalClipboard) {
+    Object.defineProperty(navigator, 'clipboard', originalClipboard);
+  } else {
+    Reflect.deleteProperty(navigator, 'clipboard');
+  }
+});
 
 describe('ResultCard', () => {
   it('shows urgency, warnings, attachment evidence, actions, and editable fields', () => {
@@ -35,9 +47,12 @@ describe('ResultCard', () => {
       target: { value: 'pain' },
     });
     expect(onFieldChange).toHaveBeenCalledWith(0, 'pain');
+    expect(
+      screen.getByRole('textbox', { name: 'Edit Symptom' }),
+    ).toHaveAttribute('aria-describedby', 'field-source-0 field-confidence-0');
   });
 
-  it.each(['ta', 'hi'] as const)(
+  it.each(['en', 'ta', 'hi'] as const)(
     'sets the selected language %s on the result region and passes axe',
     async (language) => {
       const { container } = render(
@@ -53,6 +68,16 @@ describe('ResultCard', () => {
       expect(
         screen.getByRole('region', { name: 'A clear next step' }),
       ).toHaveAttribute('lang', language);
+      expect(
+        screen.getByRole('heading', { name: 'A clear next step', level: 2 }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          name: 'Prioritized next steps',
+          level: 3,
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0);
       expect((await axe(container)).violations).toEqual([]);
     },
   );
@@ -83,5 +108,29 @@ describe('ResultCard', () => {
       }),
     ).toHaveAttribute('href', 'https://weather.gov.example/cyclone-alert');
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('announces successful copies as a polite status message', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <ResultCard
+        headingRef={createRef<HTMLHeadingElement>()}
+        language="en"
+        onError={vi.fn()}
+        onFieldChange={vi.fn()}
+        result={result}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Action card copied.',
+    );
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
 });

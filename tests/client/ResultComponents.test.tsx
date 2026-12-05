@@ -17,6 +17,12 @@ describe('ActionList', () => {
       'tel:112',
     );
   });
+
+  it('omits the section when no actions are available', () => {
+    const { container } = render(<ActionList actions={[]} />);
+
+    expect(container.firstChild).toBeNull();
+  });
 });
 
 describe('CardNotice', () => {
@@ -30,6 +36,9 @@ describe('CardNotice', () => {
 
     expect(screen.getByText('This is not a diagnosis.')).toBeInTheDocument();
     expect(screen.getByText(/safety-first backup/)).toBeInTheDocument();
+
+    render(<CardNotice disclaimers={[]} source="gemini" />);
+    expect(screen.getByText(/AI assistance/)).toBeInTheDocument();
   });
 });
 

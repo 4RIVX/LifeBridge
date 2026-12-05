@@ -109,4 +109,49 @@ describe('useAnalyze', () => {
     expect(result.current.isCancelled).toBe(true);
     expect(result.current.result).toBeNull();
   });
+
+  it('uses safe defaults for incomplete responses and non-Error failures', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ card: actionCardFixture }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({}),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({}),
+      } as Response)
+      .mockRejectedValueOnce('network failure');
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useAnalyze());
+    const payload = {
+      text: 'My chest hurts.',
+      lens: 'medical' as const,
+      language: 'en',
+      upload: null,
+    };
+
+    await act(async () => result.current.analyze(payload));
+    expect(result.current.result?.source).toBe('fallback');
+    expect(result.current.result?.groundedEvidence).toBeUndefined();
+    expect(result.current.result?.sourceUrls).toBeUndefined();
+
+    await act(async () => result.current.analyze(payload));
+    expect(result.current.error).toBe('The situation could not be analyzed.');
+
+    await act(async () => result.current.analyze(payload));
+    expect(result.current.error).toBe(
+      'The server returned an incomplete action card.',
+    );
+
+    await act(async () => result.current.analyze(payload));
+    expect(result.current.error).toBe(
+      'Something went wrong. Please try again.',
+    );
+    expect(result.current.isSubmitting).toBe(false);
+  });
 });

@@ -47,7 +47,7 @@ export function ResultCard({
         />
       </div>
       {copyMessage && (
-        <p aria-live="polite" className="copy-message">
+        <p aria-live="polite" className="copy-message" role="status">
           {copyMessage}
         </p>
       )}

@@ -99,6 +99,20 @@ describe('home intake and action card flow', () => {
       screen.getByRole('group', { name: 'What kind of help do you need?' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Response language')).toHaveValue('en');
+    expect(screen.getByLabelText('Response language')).toHaveAttribute(
+      'aria-describedby',
+      'language-hint',
+    );
+    expect(screen.getByRole('radio', { name: 'Medical' })).toHaveAttribute(
+      'aria-describedby',
+      'lens-hint',
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Describe the situation' }),
+    ).toHaveAttribute('aria-describedby', 'situation-hint');
+    expect(
+      screen.getByLabelText('Add a photo, recording, or PDF (optional)'),
+    ).toHaveAttribute('aria-describedby', 'upload-hint');
 
     expect((await axe(container)).violations).toEqual([]);
   });
@@ -239,6 +253,13 @@ describe('home intake and action card flow', () => {
       name: 'A clear next step',
     });
     await waitFor(() => expect(document.activeElement).toBe(resultHeading));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'A clear next step' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Prioritized next steps' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('region', { name: 'A clear next step' }),
     ).toHaveAttribute('lang', 'ta');
@@ -300,6 +321,17 @@ describe('home intake and action card flow', () => {
     expect(
       screen.getByRole('textbox', { name: 'Describe the situation' }),
     ).toHaveAttribute('aria-describedby', 'form-error situation-hint');
+    expect(screen.getByRole('radio', { name: 'Medical' })).toHaveAttribute(
+      'aria-describedby',
+      'lens-hint form-error',
+    );
+    expect(screen.getByLabelText('Response language')).toHaveAttribute(
+      'aria-describedby',
+      'language-hint form-error',
+    );
+    expect(
+      screen.getByLabelText('Add a photo, recording, or PDF (optional)'),
+    ).toHaveAttribute('aria-describedby', 'upload-hint form-error');
     expect((await axe(container)).violations).toEqual([]);
   });
 

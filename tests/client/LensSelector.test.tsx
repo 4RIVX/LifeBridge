@@ -24,6 +24,29 @@ describe('LensSelector', () => {
     );
   });
 
+  it('wraps backward from the first lens and ignores unrelated keys', () => {
+    const onLensChange = vi.fn();
+    render(
+      <LensSelector
+        error=""
+        language="en"
+        onLanguageChange={vi.fn()}
+        onLensChange={onLensChange}
+        lens="medical"
+      />,
+    );
+
+    const medicalRadio = screen.getByRole('radio', { name: 'Medical' });
+    fireEvent.keyDown(medicalRadio, { key: 'ArrowLeft' });
+    fireEvent.keyDown(medicalRadio, { key: 'Enter' });
+
+    expect(onLensChange).toHaveBeenCalledOnce();
+    expect(onLensChange).toHaveBeenCalledWith('crisis');
+    expect(document.activeElement).toBe(
+      screen.getByRole('radio', { name: 'Crisis' }),
+    );
+  });
+
   it('reports the selected response language', () => {
     const onLanguageChange = vi.fn();
     render(

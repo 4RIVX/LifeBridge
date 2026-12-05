@@ -177,10 +177,10 @@ Coverage includes production TypeScript and TSX files under `src/` and
 
 | Metric     | Measured | Threshold |
 | ---------- | -------: | --------: |
-| Statements |   93.22% |    85.11% |
-| Branches   |   84.88% |    75.17% |
-| Functions  |   88.04% |    75.04% |
-| Lines      |   93.22% |    85.11% |
+| Statements |   95.91% |    93.91% |
+| Branches   |   92.20% |    90.20% |
+| Functions  |   94.03% |    92.03% |
+| Lines      |   95.91% |    93.91% |
 
 Each global threshold is at least two percentage points below its measured
 coverage.
