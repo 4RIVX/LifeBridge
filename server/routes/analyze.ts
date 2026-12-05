@@ -26,6 +26,7 @@ const upload = multer({
   },
 });
 
+/** Creates the bounded multipart analysis endpoint and its route-specific limiter. */
 export function createAnalyzeRouter() {
   const analyzeRouter = Router();
 

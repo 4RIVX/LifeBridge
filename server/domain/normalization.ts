@@ -1,3 +1,4 @@
+/** Normalizes text so evidence and red-flag matching ignore case and punctuation. */
 export function normalizeText(value: string): string {
   return value
     .normalize('NFKC')

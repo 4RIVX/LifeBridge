@@ -10,6 +10,9 @@ const lensConfigs: Record<ActionLens, LensConfig> = {
   crisis: crisisLensConfig,
 };
 
+/** Returns the shared behavior configuration for an analysis lens.
+ * @param lens Lens whose prompt and safety policy are needed.
+ */
 export function getLensConfig(lens: ActionLens): LensConfig {
   return lensConfigs[lens];
 }

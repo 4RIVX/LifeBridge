@@ -1,8 +1,10 @@
 import type { Action, ActionLens } from '../schemas.js';
 import type { RedFlagRule } from '../rules/types.js';
 
+/** Minimal action template that a lens can safely customize. */
 export type DefaultAction = Pick<Action, 'title' | 'why' | 'kind'>;
 
+/** Prompt, verification, and fallback policy for one analysis lens. */
 export interface LensConfig {
   lens: ActionLens;
   promptAddendum: string;

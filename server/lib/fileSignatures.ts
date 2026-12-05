@@ -1,3 +1,4 @@
+/** File formats accepted by the multipart analysis endpoint. */
 export type SupportedFileType =
   'jpeg' | 'png' | 'webp' | 'webm' | 'wav' | 'mp3' | 'pdf';
 
@@ -67,10 +68,12 @@ const fileSignatures: readonly FileSignature[] = [
   },
 ];
 
+/** Identifies the format from bytes, without trusting the upload MIME header. */
 export function detectFileType(buffer: Buffer): SupportedFileType | undefined {
   return fileSignatures.find((signature) => signature.matches(buffer))?.type;
 }
 
+/** Requires both a recognized signature and its corresponding declared MIME type. */
 export function isSupportedFile(buffer: Buffer, mimeType: string): boolean {
   const fileType = detectFileType(buffer);
   const signature = fileSignatures.find(({ type }) => type === fileType);

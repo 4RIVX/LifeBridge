@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
+/** Validates the lens that scopes analysis and safety rules. */
 export const ActionLensSchema = z.enum(['medical', 'emergency', 'crisis']);
 
+/** Validates the ordered urgency labels used by cards and actions. */
 export const UrgencySchema = z.enum(['CRITICAL', 'URGENT', 'ROUTINE', 'INFO']);
 
+/** Restricts recommended steps to kinds the client knows how to present. */
 export const ActionKindSchema = z.enum([
   'call',
   'go',
@@ -14,6 +17,7 @@ export const ActionKindSchema = z.enum([
 
 const requiredText = z.string().trim().min(1);
 
+/** Validates a detail and its confidence-bearing source evidence. */
 export const ActionFieldSchema = z
   .object({
     label: requiredText,
@@ -23,6 +27,7 @@ export const ActionFieldSchema = z
   })
   .strict();
 
+/** Validates a next step; model-provided phone values are removed later. */
 export const ActionSchema = z
   .object({
     title: requiredText,
@@ -33,6 +38,7 @@ export const ActionSchema = z
   })
   .strict();
 
+/** Validates the complete action card exchanged between analysis and UI. */
 export const ActionCardSchema = z
   .object({
     lens: ActionLensSchema,
@@ -47,9 +53,15 @@ export const ActionCardSchema = z
   })
   .strict();
 
+/** The supported perspective used to select analysis rules. */
 export type ActionLens = z.infer<typeof ActionLensSchema>;
+/** The card urgency and action priority levels. */
 export type Urgency = z.infer<typeof UrgencySchema>;
+/** A supported next-step interaction. */
 export type ActionKind = z.infer<typeof ActionKindSchema>;
+/** A grounded detail shown on an action card. */
 export type ActionField = z.infer<typeof ActionFieldSchema>;
+/** A prioritized next step on an action card. */
 export type Action = z.infer<typeof ActionSchema>;
+/** The verified, client-facing result of an analysis. */
 export type ActionCard = z.infer<typeof ActionCardSchema>;

@@ -35,6 +35,12 @@ const detailPatterns: { label: string; pattern: RegExp }[] = [
   },
 ];
 
+/** Builds a deterministic card when Gemini is unavailable or disabled.
+ * @param input Typed user details used for rule matching and grounded fields.
+ * @param lens Perspective used to select rules and default actions.
+ * @param language Language label recorded on the card.
+ * @param hasAttachment Whether an attachment was supplied but not interpreted.
+ */
 export function createFallbackCard(
   input: string,
   lens: ActionLens,
@@ -43,6 +49,7 @@ export function createFallbackCard(
 ): ActionCard {
   const lensConfig = getLensConfig(lens);
   const redFlags = findRedFlags(input, lens);
+  // Keep offline urgency aligned with the verifier's minimum for each rule.
   const urgency = redFlags.reduce<Urgency>(
     (floor, match) =>
       urgencyRank[match.urgency] > urgencyRank[floor] ? match.urgency : floor,

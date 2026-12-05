@@ -72,6 +72,9 @@ function configureCors(app: express.Express) {
   });
 }
 
+/** Creates the Express app with API, security, static asset, and SPA middleware.
+ * @param options Override environment-selected production behavior for tests.
+ */
 export function createApp({
   production = process.env.NODE_ENV !== 'development',
 }: { production?: boolean } = {}) {

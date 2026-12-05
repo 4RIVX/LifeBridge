@@ -1,5 +1,8 @@
 const MAX_IMAGE_DIMENSION = 1600;
 
+/** Downscales large images before upload while leaving other files untouched.
+ * @param file User-selected file to prepare for the API size limit.
+ */
 export async function prepareUpload(file: File): Promise<File> {
   if (!file.type.startsWith('image/')) {
     return file;

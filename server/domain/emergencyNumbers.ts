@@ -1,8 +1,10 @@
+/** A trusted emergency service label and phone number. */
 export interface EmergencyNumber {
   label: string;
   phone: string;
 }
 
+/** Region identifiers supported by the built-in emergency table. */
 export type EmergencyRegion = 'IN' | 'US' | 'UK' | 'EU' | 'default';
 
 const emergencyNumbers: Record<EmergencyRegion, readonly EmergencyNumber[]> = {
@@ -26,6 +28,9 @@ const emergencyNumbers: Record<EmergencyRegion, readonly EmergencyNumber[]> = {
   ],
 };
 
+/** Returns a copy of trusted emergency contacts, falling back when unknown.
+ * @param region Optional region code; unsupported values use the default entry.
+ */
 export function getEmergencyNumbers(region?: string | null): EmergencyNumber[] {
   const normalizedRegion = region?.trim().toUpperCase();
   const selectedRegion =

@@ -7,6 +7,9 @@ const urgencyLabels: Record<Urgency, string> = {
   INFO: 'Information',
 };
 
+/** Formats a verified card into a readable plain-text document.
+ * @param card Card content, including any user-edited field values.
+ */
 export function createCardText(card: ActionCard): string {
   const sections = [
     'LIFEBRIDGE ACTION CARD',
@@ -36,10 +39,16 @@ export function createCardText(card: ActionCard): string {
   return sections.join('\n\n');
 }
 
+/** Copies the formatted card to the user's clipboard.
+ * @param card Card content to copy.
+ */
 export async function copyCard(card: ActionCard): Promise<void> {
   await navigator.clipboard.writeText(createCardText(card));
 }
 
+/** Downloads the formatted card as a temporary text file.
+ * @param card Card content to download.
+ */
 export function downloadCard(card: ActionCard): void {
   const file = new Blob([createCardText(card)], {
     type: 'text/plain;charset=utf-8',

@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 
+/** Converts validation and parser failures to safe HTTP errors without stack details. */
 export const errorHandler: ErrorRequestHandler = (
   error,
   _request,

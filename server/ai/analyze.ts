@@ -6,6 +6,7 @@ import { createFallbackCard } from './fallback.js';
 import { generateGeminiCard } from './gemini.js';
 import type { GeminiAttachment, GeminiClient } from './gemini.js';
 
+/** Verified result plus provenance and diagnostics for one analysis request. */
 export interface AnalysisResult {
   card: ReturnType<typeof verify>['card'];
   droppedFields: ReturnType<typeof verify>['droppedFields'];
@@ -13,11 +14,18 @@ export interface AnalysisResult {
   source: 'gemini' | 'fallback';
 }
 
+/** Optional dependencies and attachment data used by the shared analyzer. */
 export interface AnalyzeOptions {
   client?: GeminiClient;
   attachment?: GeminiAttachment;
 }
 
+/** Runs Gemini when available and returns verified output from its fallback otherwise.
+ * @param input User-provided text to analyze.
+ * @param lens Safety and presentation perspective for the result.
+ * @param language Requested response language.
+ * @param options Optional Gemini client and validated attachment.
+ */
 export async function analyze(
   input: string,
   lens: ActionLens,

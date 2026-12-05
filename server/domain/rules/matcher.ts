@@ -1,12 +1,17 @@
 import { normalizeText } from '../normalization.js';
 import type { RedFlagMatch, RedFlagRule } from './types.js';
 
+/** Finds each rule whose complete keyword sequence occurs in the input.
+ * @param input Text to inspect.
+ * @param rules Lens-specific safety rules.
+ */
 export function matchRedFlagRules(
   input: string,
   rules: readonly RedFlagRule[],
 ): RedFlagMatch[] {
   const inputWords = normalizeText(input).split(' ').filter(Boolean);
 
+  // Sequence matching avoids "pain" matching inside "painting".
   return rules
     .filter((rule) =>
       rule.keywords.some((keyword) =>

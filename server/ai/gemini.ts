@@ -10,12 +10,14 @@ import { getLensConfig } from '../domain/lenses/index.js';
 const requestTimeoutMs = 20_000;
 const requestRetryAttempts = 2;
 
+/** Base Gemini enum schema aligned with the verified card contract. */
 const urgencySchema: Schema = {
   type: Type.STRING,
   format: 'enum',
   enum: ['CRITICAL', 'URGENT', 'ROUTINE', 'INFO'],
 };
 
+/** Base response shape, enriched with lens-specific descriptions per request. */
 const actionCardResponseSchema: Schema = {
   type: Type.OBJECT,
   properties: {
@@ -93,12 +95,15 @@ const systemInstruction = [
   'Return JSON matching the provided response schema.',
 ].join(' ');
 
+/** Minimal Gemini client contract used by production and deterministic tests. */
 export interface GeminiClient {
+  /** Sends one schema-constrained generation request to the configured model. */
   generateContent(
     parameters: GenerateContentParameters,
   ): Promise<Pick<GenerateContentResponse, 'text'>>;
 }
 
+/** Validated upload bytes and their trusted media type for inline Gemini input. */
 export interface GeminiAttachment {
   data: Buffer;
   mimeType: string;
@@ -121,6 +126,13 @@ function createGeminiClient(apiKey: string): GeminiClient {
   };
 }
 
+/** Requests schema-constrained card JSON and returns its untrusted parsed value.
+ * @param input User text, encoded as data rather than prompt instructions.
+ * @param lens Lens-specific prompt and schema context.
+ * @param language Language for the generated card.
+ * @param attachment Optional validated image, audio, or PDF upload.
+ * @param injectedClient Optional client override for tests.
+ */
 export async function generateGeminiCard(
   input: string,
   lens: ActionLens,
@@ -162,6 +174,7 @@ export async function generateGeminiCard(
                 {
                   inlineData: {
                     mimeType: attachment.mimeType,
+                    // Gemini inline media requires base64 bytes alongside the validated MIME type.
                     data: attachment.data.toString('base64'),
                   },
                 },
@@ -218,6 +231,8 @@ function createActionCardResponseSchema(
 }
 
 function encodeInput(input: string): string {
+  // JSON quoting keeps delimiters and control characters inside the data string;
+  // escaping angle brackets prevents user text from imitating the delimiters.
   return JSON.stringify(input)
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e');
