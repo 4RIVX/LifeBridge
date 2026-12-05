@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ActionLens } from '../../server/domain/schemas.js';
+import { AnalysisControls } from '../components/AnalysisControls';
 import { LensSelector } from '../components/LensSelector';
 import { MicRecorder } from '../components/MicRecorder';
 import { ResultCard } from '../components/ResultCard';
@@ -18,9 +19,16 @@ export default function HomePage() {
   const [upload, setUpload] = useState<File | null>(null);
   const [isPreparingUpload, setIsPreparingUpload] = useState(false);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
-  const errorRef = useRef<HTMLParagraphElement>(null);
-  const { error, setError, isSubmitting, result, analyze, updateFieldValue } =
-    useAnalyze();
+  const {
+    error,
+    setError,
+    isSubmitting,
+    isCancelled,
+    result,
+    analyze,
+    cancel,
+    updateFieldValue,
+  } = useAnalyze();
   const { isRecording, toggleRecording } = useRecorder({
     onRecording: (file) => {
       setUpload(file);
@@ -34,12 +42,6 @@ export default function HomePage() {
       resultHeadingRef.current?.focus();
     }
   }, [result]);
-
-  useEffect(() => {
-    if (error) {
-      errorRef.current?.focus();
-    }
-  }, [error]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,32 +110,14 @@ export default function HomePage() {
           />
         </UploadField>
 
-        {error && (
-          <p
-            className="error-message"
-            id="form-error"
-            ref={errorRef}
-            role="alert"
-            tabIndex={-1}
-          >
-            {error}
-          </p>
-        )}
-
-        <button
-          className="button button-primary"
-          disabled={isPreparingUpload || isSubmitting || isRecording}
-          type="submit"
-        >
-          {isSubmitting
-            ? 'Creating your action card…'
-            : 'Create my action card'}
-        </button>
-        {isSubmitting && (
-          <p aria-live="polite" className="loading-message" role="status">
-            Reviewing your information and preparing next steps…
-          </p>
-        )}
+        <AnalysisControls
+          error={error}
+          isCancelled={isCancelled}
+          isPreparingUpload={isPreparingUpload}
+          isRecording={isRecording}
+          isSubmitting={isSubmitting}
+          onCancel={cancel}
+        />
         <p className="privacy-note">
           Your information is not stored by this page.
         </p>

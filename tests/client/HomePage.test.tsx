@@ -178,6 +178,43 @@ describe('home intake and action card flow', () => {
     ).toBeInTheDocument();
   });
 
+  it('cancels a pending analysis and restores focus to the submit button', async () => {
+    let requestSignal: AbortSignal | undefined;
+    const fetchMock = vi.fn<typeof fetch>(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          requestSignal = init?.signal ?? undefined;
+          init?.signal?.addEventListener(
+            'abort',
+            () => reject(new DOMException('Aborted', 'AbortError')),
+            { once: true },
+          );
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<App />);
+    await screen.findByRole('heading', { level: 1 });
+    enterDescription();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create my action card' }),
+    );
+
+    expect(await screen.findByRole('button', { name: 'Cancel' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Analysis cancelled.',
+    );
+    expect(requestSignal?.aborted).toBe(true);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Create my action card' }),
+      ),
+    );
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
   it('shows and focuses a verified result, allows edits, and passes axe', async () => {
     const resultCard: ActionCard = {
       ...actionCard,

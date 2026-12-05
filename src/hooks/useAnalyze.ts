@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ActionCard, ActionLens } from '../../server/domain/schemas.js';
 
 export interface AnalysisResult {
@@ -19,14 +19,33 @@ interface AnalyzeResponse {
   error?: string;
 }
 
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    error.name === 'AbortError'
+  );
+}
+
 export function useAnalyze() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCancelled, setIsCancelled] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      controllerRef.current?.abort();
+    },
+    [],
+  );
 
   async function analyze({ text, lens, language, upload }: AnalyzePayload) {
     setError('');
     setResult(null);
+    setIsCancelled(false);
     if (!text.trim() && !upload) {
       setError(
         'Describe the situation or attach a file before creating an action card.',
@@ -34,6 +53,9 @@ export function useAnalyze() {
       return;
     }
 
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
     setIsSubmitting(true);
     try {
       const formData = new FormData();
@@ -47,6 +69,7 @@ export function useAnalyze() {
       const response = await fetch('/api/analyze', {
         method: 'POST',
         body: formData,
+        signal: controller.signal,
       });
       const payload = (await response.json()) as AnalyzeResponse;
       if (!response.ok) {
@@ -62,13 +85,25 @@ export function useAnalyze() {
         source: payload.source ?? 'fallback',
       });
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Something went wrong. Please try again.',
-      );
+      if (!isAbortError(requestError)) {
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : 'Something went wrong. Please try again.',
+        );
+      }
     } finally {
-      setIsSubmitting(false);
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        setIsSubmitting(false);
+      }
+    }
+  }
+
+  function cancel() {
+    if (controllerRef.current) {
+      setIsCancelled(true);
+      controllerRef.current.abort();
     }
   }
 
@@ -89,5 +124,14 @@ export function useAnalyze() {
     });
   }
 
-  return { error, setError, isSubmitting, result, analyze, updateFieldValue };
+  return {
+    error,
+    setError,
+    isSubmitting,
+    isCancelled,
+    result,
+    analyze,
+    cancel,
+    updateFieldValue,
+  };
 }

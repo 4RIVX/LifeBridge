@@ -63,4 +63,39 @@ describe('useAnalyze', () => {
     expect(result.current.error).toBe('Service unavailable.');
     expect(result.current.isSubmitting).toBe(false);
   });
+
+  it('aborts an in-flight request without reporting it as an error', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            'abort',
+            () => reject(new DOMException('Aborted', 'AbortError')),
+            { once: true },
+          );
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useAnalyze());
+    let analysis!: Promise<void>;
+
+    act(() => {
+      analysis = result.current.analyze({
+        text: 'My chest hurts.',
+        lens: 'medical',
+        language: 'en',
+        upload: null,
+      });
+    });
+    const signal = fetchMock.mock.calls[0][1]?.signal;
+
+    act(() => result.current.cancel());
+    await act(async () => analysis);
+
+    expect(signal?.aborted).toBe(true);
+    expect(result.current.isSubmitting).toBe(false);
+    expect(result.current.error).toBe('');
+    expect(result.current.isCancelled).toBe(true);
+    expect(result.current.result).toBeNull();
+  });
 });
