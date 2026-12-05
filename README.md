@@ -58,13 +58,22 @@ to the general API limit. Set `ANALYZE_RATE_LIMIT_PER_MIN` or
 `RATE_LIMIT_PER_MIN` to override each limit; see [DEPLOYMENT.md](DEPLOYMENT.md)
 for the validated runtime settings.
 
+For crisis requests without an attachment, configured Gemini uses a stateless
+Interactions API request that combines Google Search grounding with the
+structured response schema (`store: false`). Cited excerpts and source URLs are
+shown on the result card. If grounding fails or returns no usable citations,
+the pipeline retries through ordinary Gemini generation, then uses the existing
+deterministic fallback if needed. Other lenses and requests with attachments do
+not use Search grounding.
+
 ### Verification layer
 
 The model's output is treated as untrusted. Zod checks the card's structure;
-the verifier drops fields whose source quote cannot be found in the user's text
-or the attachment's returned `sourceText`, and warns about fields with
-confidence below 0.5. Rule-based red-flag checks run on both evidence sources
-and enforce an urgency floor the model cannot lower. Model-provided phone
+the verifier drops fields whose source quote cannot be found in the user's text,
+the attachment's returned `sourceText`, or cited crisis evidence, and warns
+about fields with confidence below 0.5. Rule-based red-flag checks run on every
+available evidence source and enforce an urgency floor the model cannot lower.
+Grounded evidence can raise that floor but cannot lower it. Model-provided phone
 numbers are not trusted; emergency contact numbers come from the server's
 static regional table. These checks improve traceability and consistency, but
 do not establish that a statement is true or that an action is medically
@@ -168,10 +177,10 @@ Coverage includes production TypeScript and TSX files under `src/` and
 
 | Metric     | Measured | Threshold |
 | ---------- | -------: | --------: |
-| Statements |   92.27% |    85.11% |
-| Branches   |   85.97% |    75.17% |
-| Functions  |   86.58% |    75.04% |
-| Lines      |   92.27% |    85.11% |
+| Statements |   93.22% |    85.11% |
+| Branches   |   84.88% |    75.17% |
+| Functions  |   88.04% |    75.04% |
+| Lines      |   93.22% |    85.11% |
 
 Each global threshold is at least two percentage points below its measured
 coverage.

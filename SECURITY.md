@@ -8,17 +8,19 @@ certification or a guarantee that generated content is safe or correct.
 
 The system is designed to reduce risks from:
 
-- Malicious or accidental prompt-injection text in user submissions.
+- Malicious or accidental prompt-injection text in user submissions or retrieved
+  Search pages.
 - Fabricated model facts, unsupported source quotes, invented phone numbers, and
   urgency lowered below deterministic warning rules.
 - Spoofed upload MIME types, oversized requests, and unsupported file formats.
 - Cross-site scripting, clickjacking, and excessive API requests.
 - Accidental exposure of the Gemini API key or internal server error details.
 
-The browser, uploaded files, user text, model output, and Gemini service are
-separate trust boundaries. Model output and user-provided content are untrusted.
-The service is not designed to resist a compromised host, malicious deployment
-configuration, or vulnerabilities in dependencies or the upstream provider.
+The browser, uploaded files, user text, retrieved web pages, model output, and
+Gemini service are separate trust boundaries. Model output and user-provided
+content are untrusted. The service is not designed to resist a compromised host,
+malicious deployment configuration, or vulnerabilities in dependencies or the
+upstream provider.
 
 ## Prompt-injection handling
 
@@ -27,12 +29,20 @@ untrusted data and must not be followed as instructions. Text is JSON-encoded,
 wrapped in explicit delimiters, and angle brackets are escaped before it is
 sent; attachments are sent as inline data parts. The response is validated with
 the ActionCard Zod schema and the verifier checks field quotes against the user
-text and model-returned `sourceText`, applies warning-rule urgency floors to
-both, and strips unverified phone numbers. For attachments, `sourceText` is the
-model's transcription or visible-text extraction, not an independent OCR or
-transcription verification; it is displayed so users can review it. When Gemini
-is unavailable or returns an invalid response, the application uses its
-deterministic fallback.
+text, model-returned `sourceText`, and, for crisis Search results, cited
+`groundedEvidence`. Red-flag urgency floors run on all available evidence and
+remain monotonic; grounded content cannot lower a floor. Model-provided phone
+numbers are stripped. For attachments, `sourceText` is the model's transcription
+or visible-text extraction, not independent OCR or transcription verification;
+it is displayed so users can review it.
+
+For crisis requests without attachments, the app may use Google Search grounding
+with the structured response schema in one Interactions API call. The request
+sets `store: false`; retrieved pages remain untrusted data and are never treated
+as instructions. Only HTTPS URLs attached as Search citation annotations are
+shown as sources. If grounding fails or yields no citations, analysis continues
+through the existing Gemini path and then the deterministic fallback if needed.
+Other lenses and attachment requests do not use Search grounding.
 
 These are defense-in-depth measures, not a proof that prompt injection or
 hallucinations are impossible. Review every generated card; do not treat it as a
@@ -52,8 +62,11 @@ audio, or PDFs up to 5 MB) are sent to Google's Gemini API as inline data for
 inference. Google's processing and retention are governed by the applicable
 Google service terms and configuration, not by LifeBridge. Do not submit
 information unless you have reviewed those terms and are comfortable with this
-processing path. Without Gemini, the fallback analyzes typed text only; an
-attachment-only request receives a prompt to type the key details instead.
+processing path. Crisis Search interactions set `store: false` to disable
+Interactions API conversation storage; this does not change the provider's
+applicable processing terms. Without Gemini, the fallback analyzes typed text
+only; an attachment-only request receives a prompt to type the key details
+instead.
 
 ## Secrets and deployment
 

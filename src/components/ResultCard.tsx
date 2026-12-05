@@ -126,6 +126,24 @@ export function ResultCard({
         </section>
       )}
 
+      {result.groundedEvidence && result.sourceUrls?.length ? (
+        <section
+          aria-labelledby="grounded-sources-title"
+          className="result-section"
+        >
+          <h3 id="grounded-sources-title">Search-grounded context</h3>
+          <blockquote>{result.groundedEvidence}</blockquote>
+          <h4>Sources</h4>
+          <ul>
+            {result.sourceUrls.map((url) => (
+              <li key={url}>
+                <a href={url}>{url}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <FieldList fields={card.fields} onFieldChange={onFieldChange} />
 
       {card.actions.length > 0 && (

@@ -20,19 +20,22 @@ export interface VerificationResult {
  * @param input User-provided text used as first-party evidence.
  * @param rawCard Untrusted model or fallback output to validate.
  * @param lowConfidenceThreshold Configured warning boundary for field scores.
+ * @param groundedEvidence Optional text supported by attached Search citations.
  */
 export function verify(
   input: string,
   rawCard: unknown,
   lowConfidenceThreshold = DEFAULT_LOW_CONFIDENCE_THRESHOLD,
+  groundedEvidence = '',
 ): VerificationResult {
   const droppedFields: ActionField[] = [];
   const warnings: string[] = [];
   const parsedCard = ActionCardSchema.parse(
     stripModelPhones(rawCard, warnings),
   );
-  // Check both sources with token boundaries, not substring matches.
-  const normalizedEvidence = [input, parsedCard.sourceText].map(
+  // Keep each evidence source separate and use token boundaries for quotes.
+  const evidenceSources = [input, parsedCard.sourceText, groundedEvidence];
+  const normalizedEvidence = evidenceSources.map(
     (source) => ` ${normalizeText(source)} `,
   );
   const fields = parsedCard.fields.filter((field) => {
@@ -50,7 +53,7 @@ export function verify(
     ) {
       droppedFields.push(field);
       warnings.push(
-        `Dropped field "${field.label}" because its source quote was not found in the provided text or attachment source text.`,
+        `Dropped field "${field.label}" because its source quote was not found in the provided text, attachment source text, or grounded evidence.`,
       );
       return false;
     }
@@ -59,12 +62,14 @@ export function verify(
   });
 
   const redFlagMatches = findRedFlags(input, parsedCard.lens);
-  for (const match of findRedFlags(parsedCard.sourceText, parsedCard.lens)) {
-    if (!redFlagMatches.some(({ id }) => id === match.id)) {
-      redFlagMatches.push(match);
+  for (const source of [parsedCard.sourceText, groundedEvidence]) {
+    for (const match of findRedFlags(source, parsedCard.lens)) {
+      if (!redFlagMatches.some(({ id }) => id === match.id)) {
+        redFlagMatches.push(match);
+      }
     }
   }
-  // Combine both sources so a model cannot downgrade a matched safety signal.
+  // Combine every evidence source while keeping the urgency floor monotonic.
   const urgencyFloor = redFlagMatches.reduce<Urgency>(
     (floor, match) =>
       URGENCY_RANK[match.urgency] > URGENCY_RANK[floor] ? match.urgency : floor,

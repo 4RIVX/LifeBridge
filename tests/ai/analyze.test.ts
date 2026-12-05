@@ -34,6 +34,17 @@ const validCard: ActionCard = {
   disclaimers: [],
 };
 
+const validCrisisCard: ActionCard = {
+  ...validCard,
+  lens: 'crisis',
+  fields: [
+    {
+      ...validCard.fields[0],
+      sourceQuote: 'Residents must move to shelter',
+    },
+  ],
+};
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -126,6 +137,58 @@ describe('analyze', () => {
     expect(
       result.warnings.some((warning) => warning.startsWith('Low confidence')),
     ).toBe(false);
+  });
+
+  it('uses cited crisis evidence for verification and returns its source URLs', async () => {
+    configureGeminiEnvironment();
+    const groundedEvidence =
+      'Official alert: Residents must move to shelter because a cyclone is approaching.';
+    const sourceUrls = ['https://weather.gov.example/cyclone-alert'];
+    const client = {
+      ...createClient(JSON.stringify(validCrisisCard)),
+      generateGroundedContent: vi
+        .fn<NonNullable<GeminiClient['generateGroundedContent']>>()
+        .mockResolvedValue({
+          text: JSON.stringify({
+            card: { ...validCrisisCard, urgency: 'INFO' },
+            groundedEvidence,
+          }),
+          sourceUrls,
+        }),
+    };
+
+    const result = await analyze(
+      'Rain is expected in the area tonight.',
+      'crisis',
+      'English',
+      { client },
+    );
+
+    expect(result.source).toBe('gemini');
+    expect(result.card.fields).toEqual(validCrisisCard.fields);
+    expect(result.card.urgency).toBe('CRITICAL');
+    expect(result.groundedEvidence).toBe(groundedEvidence);
+    expect(result.sourceUrls).toEqual(sourceUrls);
+    expect(client.generateGroundedContent).toHaveBeenCalledTimes(1);
+    expect(client.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('uses the existing Gemini path when Search grounding fails', async () => {
+    configureGeminiEnvironment();
+    const client = {
+      ...createClient(JSON.stringify(validCrisisCard)),
+      generateGroundedContent: vi
+        .fn<NonNullable<GeminiClient['generateGroundedContent']>>()
+        .mockRejectedValue(new Error('Search is unavailable')),
+    };
+
+    const result = await analyze(input, 'crisis', 'English', { client });
+
+    expect(result.source).toBe('gemini');
+    expect(result.card.lens).toBe('crisis');
+    expect(result.sourceUrls).toBeUndefined();
+    expect(client.generateGroundedContent).toHaveBeenCalledTimes(1);
+    expect(client.generateContent).toHaveBeenCalledTimes(1);
   });
 
   it('applies configured fallback field, summary, and confidence limits', async () => {

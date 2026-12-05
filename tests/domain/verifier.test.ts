@@ -53,7 +53,7 @@ describe('verify', () => {
     expect(result.card.fields).toEqual([supported]);
     expect(result.droppedFields).toEqual([unsupported]);
     expect(result.warnings).toContain(
-      'Dropped field "Duration" because its source quote was not found in the provided text or attachment source text.',
+      'Dropped field "Duration" because its source quote was not found in the provided text, attachment source text, or grounded evidence.',
     );
   });
 
@@ -73,6 +73,23 @@ describe('verify', () => {
     expect(result.droppedFields).toEqual([]);
     expect(result.card.urgency).toBe('URGENT');
     expect(result.card.redFlags).toContain('Chest pain');
+  });
+
+  it('accepts grounded quotes and never lets them lower the crisis urgency floor', () => {
+    const field = {
+      ...groundedField,
+      sourceQuote: 'residents must monitor the cyclone update',
+    };
+    const result = verify(
+      'The cyclone is expected to reach our area.',
+      makeCard({ lens: 'crisis', urgency: 'INFO', fields: [field] }),
+      undefined,
+      'The regional authority says residents must monitor the cyclone update.',
+    );
+
+    expect(result.card.fields).toEqual([field]);
+    expect(result.droppedFields).toEqual([]);
+    expect(result.card.urgency).toBe('CRITICAL');
   });
 
   it('does not form quotes across typed text and attachment source boundaries', () => {
@@ -176,7 +193,7 @@ describe('verify', () => {
       'Low confidence (0.2) for field "Unsupported low-confidence field".',
     );
     expect(result.warnings).toContain(
-      'Dropped field "Unsupported low-confidence field" because its source quote was not found in the provided text or attachment source text.',
+      'Dropped field "Unsupported low-confidence field" because its source quote was not found in the provided text, attachment source text, or grounded evidence.',
     );
   });
 

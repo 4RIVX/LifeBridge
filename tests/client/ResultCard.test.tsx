@@ -56,4 +56,32 @@ describe('ResultCard', () => {
       expect((await axe(container)).violations).toEqual([]);
     },
   );
+
+  it('shows grounded evidence with its source URL and passes axe', async () => {
+    const groundedResult: AnalysisResult = {
+      ...result,
+      groundedEvidence:
+        'The regional authority advises residents to use the nearest shelter.',
+      sourceUrls: ['https://weather.gov.example/cyclone-alert'],
+    };
+    const { container } = render(
+      <ResultCard
+        headingRef={createRef<HTMLHeadingElement>()}
+        language="en"
+        onError={vi.fn()}
+        onFieldChange={vi.fn()}
+        result={groundedResult}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Search-grounded context' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'https://weather.gov.example/cyclone-alert',
+      }),
+    ).toHaveAttribute('href', 'https://weather.gov.example/cyclone-alert');
+    expect((await axe(container)).violations).toEqual([]);
+  });
 });

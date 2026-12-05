@@ -9,7 +9,12 @@ describe('useAnalyze', () => {
   it('submits multipart input, stores the result, and supports field edits', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue({
       ok: true,
-      json: async () => ({ card: actionCardFixture, source: 'gemini' }),
+      json: async () => ({
+        card: actionCardFixture,
+        source: 'gemini',
+        groundedEvidence: 'An official notice confirms the details.',
+        sourceUrls: ['https://example.gov/notice'],
+      }),
     } as Response);
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useAnalyze());
@@ -28,6 +33,12 @@ describe('useAnalyze', () => {
     expect(body.get('text')).toBe('My chest hurts.');
     expect(body.get('lens')).toBe('medical');
     expect(result.current.result?.source).toBe('gemini');
+    expect(result.current.result?.groundedEvidence).toBe(
+      'An official notice confirms the details.',
+    );
+    expect(result.current.result?.sourceUrls).toEqual([
+      'https://example.gov/notice',
+    ]);
 
     act(() => result.current.updateFieldValue(0, 'pain'));
     expect(result.current.result?.card.fields[0].value).toBe('pain');

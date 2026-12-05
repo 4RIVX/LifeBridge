@@ -5,7 +5,7 @@ import { getServerConfig } from '../config.js';
 import type { ServerConfig } from '../config.js';
 import { verify } from '../domain/verifier.js';
 import { createFallbackCard } from './fallback.js';
-import { generateGeminiCard } from './gemini.js';
+import { generateGeminiCard, generateGroundedGeminiCard } from './gemini.js';
 import type { GeminiAttachment, GeminiClient } from './gemini.js';
 
 /** Verified result plus provenance and diagnostics for one analysis request. */
@@ -14,6 +14,8 @@ export interface AnalysisResult {
   droppedFields: ReturnType<typeof verify>['droppedFields'];
   warnings: string[];
   source: 'gemini' | 'fallback';
+  groundedEvidence?: string;
+  sourceUrls?: string[];
 }
 
 /** Optional dependencies and attachment data used by the shared analyzer. */
@@ -46,6 +48,33 @@ export async function analyze(
       Boolean(options.attachment),
       config,
     );
+  }
+
+  if (lens === 'crisis' && !options.attachment) {
+    try {
+      const grounded = await generateGroundedGeminiCard(
+        input,
+        language.trim() || 'English',
+        options.client,
+      );
+      const parsedCard = ActionCardSchema.parse(grounded.card);
+      if (parsedCard.lens !== lens) {
+        throw new Error('Gemini returned an unexpected action lens');
+      }
+      return {
+        ...verify(
+          input,
+          parsedCard,
+          config.lowConfidenceThreshold,
+          grounded.groundedEvidence,
+        ),
+        source: 'gemini',
+        groundedEvidence: grounded.groundedEvidence,
+        sourceUrls: grounded.sourceUrls,
+      };
+    } catch {
+      // Search grounding is optional; fall through to the existing Gemini path.
+    }
   }
 
   try {

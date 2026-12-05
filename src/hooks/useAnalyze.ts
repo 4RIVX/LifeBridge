@@ -4,6 +4,8 @@ import type { ActionCard, ActionLens } from '../../server/domain/schemas.js';
 export interface AnalysisResult {
   card: ActionCard;
   source: 'gemini' | 'fallback';
+  groundedEvidence?: string;
+  sourceUrls?: string[];
 }
 
 interface AnalyzePayload {
@@ -16,6 +18,8 @@ interface AnalyzePayload {
 interface AnalyzeResponse {
   card?: ActionCard;
   source?: 'gemini' | 'fallback';
+  groundedEvidence?: string;
+  sourceUrls?: string[];
   error?: string;
 }
 
@@ -83,6 +87,10 @@ export function useAnalyze() {
       setResult({
         card: payload.card,
         source: payload.source ?? 'fallback',
+        ...(payload.groundedEvidence
+          ? { groundedEvidence: payload.groundedEvidence }
+          : {}),
+        ...(payload.sourceUrls ? { sourceUrls: payload.sourceUrls } : {}),
       });
     } catch (requestError) {
       if (!isAbortError(requestError)) {
