@@ -1,0 +1,292 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import type { ActionCard } from '../../server/domain/schemas.js';
+import App from '../../src/App';
+
+const actionCard: ActionCard = {
+  lens: 'medical',
+  summary: 'Chest pain was reported this morning.',
+  urgency: 'URGENT',
+  language: 'en',
+  fields: [
+    {
+      label: 'Symptom',
+      value: 'chest pain',
+      sourceQuote: 'My chest hurts',
+      confidence: 0.9,
+    },
+  ],
+  redFlags: ['Chest pain can require urgent assessment.'],
+  actions: [
+    {
+      title: 'Call emergency services',
+      why: 'Prompt assessment may be important for chest pain.',
+      priority: 'URGENT',
+      kind: 'call',
+      phone: '112',
+    },
+  ],
+  disclaimers: ['This is not a diagnosis.'],
+};
+
+const originalCreateObjectURL = Object.getOwnPropertyDescriptor(
+  URL,
+  'createObjectURL',
+);
+const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(
+  URL,
+  'revokeObjectURL',
+);
+const originalMediaDevices = Object.getOwnPropertyDescriptor(
+  navigator,
+  'mediaDevices',
+);
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  restoreUrlMethod('createObjectURL', originalCreateObjectURL);
+  restoreUrlMethod('revokeObjectURL', originalRevokeObjectURL);
+  if (originalMediaDevices) {
+    Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices);
+  } else {
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+  }
+});
+
+function restoreUrlMethod(
+  name: 'createObjectURL' | 'revokeObjectURL',
+  descriptor: PropertyDescriptor | undefined,
+) {
+  if (descriptor) {
+    Object.defineProperty(URL, name, descriptor);
+  } else {
+    Reflect.deleteProperty(URL, name);
+  }
+}
+
+function response(body: unknown, ok = true): Response {
+  return {
+    ok,
+    json: async () => body,
+  } as Response;
+}
+
+function enterDescription() {
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'Describe the situation' }),
+    { target: { value: 'My chest hurts and I feel unwell.' } },
+  );
+}
+
+describe('home intake and action card flow', () => {
+  it('renders the idle state without accessibility violations', async () => {
+    const { container } = render(<App />);
+
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'Turn the loose ends into a clear next step.',
+    );
+    expect(
+      screen.getByRole('group', { name: 'What kind of help do you need?' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Response language')).toHaveValue('en');
+
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('moves through the lens radio group with the keyboard', async () => {
+    render(<App />);
+    const medicalRadio = await screen.findByRole('radio', { name: 'Medical' });
+
+    medicalRadio.focus();
+    fireEvent.keyDown(medicalRadio, { key: 'ArrowRight' });
+
+    expect(screen.getByRole('radio', { name: 'Emergency' })).toBeChecked();
+    expect(document.activeElement).toBe(
+      screen.getByRole('radio', { name: 'Emergency' }),
+    );
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Emergency' }), {
+      key: 'ArrowDown',
+    });
+    expect(screen.getByRole('radio', { name: 'Crisis' })).toBeChecked();
+  });
+
+  it('announces loading politely while the analysis request is pending', async () => {
+    let resolveRequest!: (value: Response) => void;
+    const fetchMock = vi.fn<typeof fetch>(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<App />);
+    await screen.findByRole('heading', { level: 1 });
+    enterDescription();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create my action card' }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Reviewing your information and preparing next steps…',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Creating your action card…' }),
+    ).toBeDisabled();
+    expect((await axe(container)).violations).toEqual([]);
+
+    resolveRequest(response({ card: actionCard, source: 'fallback' }));
+    expect(
+      await screen.findByRole('heading', { name: 'A clear next step' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows and focuses a verified result, allows edits, and passes axe', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(response({ card: actionCard, source: 'fallback' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<App />);
+    await screen.findByRole('heading', { level: 1 });
+    enterDescription();
+    fireEvent.click(screen.getByRole('radio', { name: 'Emergency' }));
+    fireEvent.change(screen.getByLabelText('Response language'), {
+      target: { value: 'ta' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create my action card' }),
+    );
+
+    const resultHeading = await screen.findByRole('heading', {
+      name: 'A clear next step',
+    });
+    await waitFor(() => expect(document.activeElement).toBe(resultHeading));
+    expect(screen.getByText('Important warning signs')).toBeInTheDocument();
+    expect(
+      screen.getByText('Chest pain can require urgent assessment.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('“My chest hurts”')).toBeInTheDocument();
+    expect(screen.getByText('Confidence: 90%')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Call 112' })).toHaveAttribute(
+      'href',
+      'tel:112',
+    );
+
+    const request = fetchMock.mock.calls[0][1] as RequestInit;
+    const formData = request.body as FormData;
+    expect(request.method).toBe('POST');
+    expect(formData.get('text')).toBe('My chest hurts and I feel unwell.');
+    expect(formData.get('lens')).toBe('emergency');
+    expect(formData.get('language')).toBe('ta');
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Edit Symptom' }), {
+      target: { value: 'chest discomfort' },
+    });
+    expect(screen.getByRole('textbox', { name: 'Edit Symptom' })).toHaveValue(
+      'chest discomfort',
+    );
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('associates request errors with the form and passes axe', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          response(
+            { error: 'Too many analysis requests. Please try again later.' },
+            false,
+          ),
+        ),
+    );
+    const { container } = render(<App />);
+    await screen.findByRole('heading', { level: 1 });
+    enterDescription();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create my action card' }),
+    );
+
+    const error = await screen.findByRole('alert');
+    expect(error).toHaveTextContent('Too many analysis requests');
+    expect(
+      screen.getByRole('textbox', { name: 'Describe the situation' }),
+    ).toHaveAttribute('aria-describedby', 'form-error situation-hint');
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('explains denied microphone permission without exposing browser details', async () => {
+    vi.stubGlobal('MediaRecorder', class MockMediaRecorder {});
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: vi
+          .fn()
+          .mockRejectedValue(new DOMException('denied', 'NotAllowedError')),
+      },
+    });
+    render(<App />);
+    await screen.findByRole('heading', { level: 1 });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Record a voice note' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Microphone permission was denied. Allow microphone access in your browser settings, then try again.',
+    );
+  });
+
+  it('previews an image and includes it with the multipart analysis request', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 800, height: 600, close: vi.fn() }),
+    );
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn().mockReturnValue('blob:scene-preview'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: vi.fn(),
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(response({ card: actionCard, source: 'fallback' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<App />);
+    await screen.findByRole('heading', { level: 1 });
+    const image = new File(['image'], 'scene.png', { type: 'image/png' });
+    fireEvent.change(
+      screen.getByLabelText('Add a photo, recording, or PDF (optional)'),
+      {
+        target: { files: [image] },
+      },
+    );
+
+    expect(await screen.findByAltText('Preview of scene.png')).toHaveAttribute(
+      'src',
+      'blob:scene-preview',
+    );
+    enterDescription();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create my action card' }),
+    );
+    await screen.findByRole('heading', { name: 'A clear next step' });
+
+    const requestOptions = fetchMock.mock.calls[0][1];
+    expect(requestOptions).toBeDefined();
+    const formData = requestOptions?.body as FormData;
+    expect(formData.get('file')).toBeInstanceOf(File);
+    expect((formData.get('file') as File).name).toBe('scene.png');
+    expect((await axe(container)).violations).toEqual([]);
+  });
+});
