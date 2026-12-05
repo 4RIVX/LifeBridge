@@ -25,6 +25,30 @@ describe('server app', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
   });
 
+  it('uses the strict content security policy by default outside development', async () => {
+    const response = await request(createApp()).get('/api/health');
+
+    expect(response.headers['content-security-policy']).toContain(
+      "default-src 'self'",
+    );
+    expect(response.headers['content-security-policy']).not.toContain(
+      "'unsafe-eval'",
+    );
+  });
+
+  it('allows the Vite development scripts and websocket connections', async () => {
+    const response = await request(createApp({ production: false })).get(
+      '/api/health',
+    );
+
+    expect(response.headers['content-security-policy']).toContain(
+      "script-src 'self' 'unsafe-eval'",
+    );
+    expect(response.headers['content-security-policy']).toContain(
+      "connect-src 'self' ws: wss:",
+    );
+  });
+
   it('returns a validation response for malformed JSON', async () => {
     const response = await request(createApp())
       .post('/api/action-cards')

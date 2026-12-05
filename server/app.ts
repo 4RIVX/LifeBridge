@@ -71,7 +71,7 @@ function configureCors(app: express.Express) {
 }
 
 export function createApp({
-  production = process.env.NODE_ENV === 'production',
+  production = process.env.NODE_ENV !== 'development',
 }: { production?: boolean } = {}) {
   const app = express();
   const rateLimitPerMinute = parseRateLimitPerMinute();
