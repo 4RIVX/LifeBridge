@@ -82,9 +82,9 @@ Production dependency audit: `npm audit --omit=dev` reported zero
 vulnerabilities on 2026-12-05. Full `npm audit` reports no high or critical
 advisories; six moderate advisories remain in development dependencies
 (`@vitest/mocker`, `glob`, and `minimatch`). The critical Tinypool advisory was
-addressed with a `tinypool@2.1.2` npm override; upgrading to Vitest 4 changed
-coverage semantics and did not meet the existing thresholds, so Vitest 3 remains
-in use.
+addressed with a `tinypool@2.1.2` npm override. npm's proposed full remediation
+requires major upgrades to Vitest and its coverage provider; those upgrades
+were not applied, preserving the existing test toolchain and thresholds.
 
 ## Coverage
 
