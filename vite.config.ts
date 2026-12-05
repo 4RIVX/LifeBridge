@@ -13,6 +13,13 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     coverage: {
       provider: 'v8',
+      include: ['src/**/*.{ts,tsx}', 'server/**/*.{ts,tsx}'],
+      thresholds: {
+        statements: 85.11,
+        branches: 75.17,
+        functions: 75.04,
+        lines: 85.11,
+      },
     },
   },
 });

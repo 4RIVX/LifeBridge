@@ -72,6 +72,21 @@ packages to remove.
 Production dependency audit: `npm audit --omit=dev` reported zero
 vulnerabilities on 2026-12-05.
 
+## Coverage
+
+Coverage includes production TypeScript and TSX files under `src/` and
+`server/`; generated bundles and build configuration are excluded. The latest
+`npx vitest run --coverage --passWithNoTests` measurement is:
+
+| Metric     | Measured | Threshold |
+| ---------- | -------: | --------: |
+| Statements |   87.11% |    85.11% |
+| Branches   |   77.17% |    75.17% |
+| Functions  |   77.04% |    75.04% |
+| Lines      |   87.11% |    85.11% |
+
+Each global threshold is two percentage points below its measured coverage.
+
 ## Run/Test/Deploy
 
 Requires Node.js `>=20.19.0`.
