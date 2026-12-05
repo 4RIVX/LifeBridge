@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 import { ActionCardSchema } from '../../server/domain/schemas.js';
 import type { ActionCard, ActionField } from '../../server/domain/schemas.js';
 import { verify } from '../../server/domain/verifier.js';
@@ -115,6 +116,28 @@ describe('verify', () => {
     );
   });
 
+  it('flags low confidence even when the source quote is dropped', () => {
+    const unsupportedField = {
+      ...groundedField,
+      label: 'Unsupported low-confidence field',
+      sourceQuote: 'This is not in the input',
+      confidence: 0.2,
+    };
+    const result = verify(
+      'I have a headache.',
+      makeCard({ fields: [unsupportedField] }),
+    );
+
+    expect(result.card.fields).toEqual([]);
+    expect(result.droppedFields).toEqual([unsupportedField]);
+    expect(result.warnings).toContain(
+      'Low confidence (0.2) for field "Unsupported low-confidence field".',
+    );
+    expect(result.warnings).toContain(
+      'Dropped field "Unsupported low-confidence field" because its source quote was not found in the input.',
+    );
+  });
+
   it('uses the highest rule floor when multiple crisis flags are present', () => {
     const result = verify(
       'There is a flood and a gas leak.',
@@ -182,6 +205,53 @@ describe('verify', () => {
       knownDisclaimer,
       'This action card is informational and is not a diagnosis or substitute for professional advice.',
     ]);
+  });
+
+  it('does not mutate the model card while removing phone numbers and unsupported fields', () => {
+    const unsupportedField = {
+      ...groundedField,
+      sourceQuote: 'not in source',
+    };
+    const actionWithPhone = { ...baseCard.actions[0], phone: '911' };
+    const rawCard = {
+      ...baseCard,
+      fields: [groundedField, unsupportedField],
+      actions: [actionWithPhone],
+    };
+
+    verify('I have a headache.', rawCard);
+
+    expect(rawCard.fields).toEqual([groundedField, unsupportedField]);
+    expect(rawCard.actions).toEqual([actionWithPhone]);
+    expect(actionWithPhone.phone).toBe('911');
+  });
+
+  it('sanitizes phone values before rejecting malformed action titles', () => {
+    const malformedCard = {
+      ...baseCard,
+      actions: [{ ...baseCard.actions[0], title: 42, phone: 911 }],
+    };
+
+    let error: unknown;
+    try {
+      verify('I have a headache.', malformedCard);
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error).toBeInstanceOf(ZodError);
+    if (error instanceof ZodError) {
+      expect(error.issues.map((issue) => issue.path)).toContainEqual([
+        'actions',
+        0,
+        'title',
+      ]);
+      expect(error.issues.map((issue) => issue.path)).not.toContainEqual([
+        'actions',
+        0,
+        'phone',
+      ]);
+    }
   });
 
   it('returns a schema-valid card and rejects malformed model output', () => {

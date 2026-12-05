@@ -29,18 +29,18 @@ export function verify(input: string, rawCard: unknown): VerificationResult {
   );
   const normalizedInput = ` ${normalizeText(input)} `;
   const fields = parsedCard.fields.filter((field) => {
+    if (field.confidence < 0.5) {
+      warnings.push(
+        `Low confidence (${field.confidence}) for field "${field.label}".`,
+      );
+    }
+
     if (!isQuoteFound(normalizedInput, field.sourceQuote)) {
       droppedFields.push(field);
       warnings.push(
         `Dropped field "${field.label}" because its source quote was not found in the input.`,
       );
       return false;
-    }
-
-    if (field.confidence < 0.5) {
-      warnings.push(
-        `Low confidence (${field.confidence}) for field "${field.label}".`,
-      );
     }
 
     return true;
