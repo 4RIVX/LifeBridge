@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 interface AnalysisControlsProps {
   error: string;
@@ -20,7 +20,7 @@ export function AnalysisControls({
   const errorRef = useRef<HTMLParagraphElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (error) {
       errorRef.current?.focus();
     }

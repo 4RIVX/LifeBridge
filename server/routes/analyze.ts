@@ -10,16 +10,18 @@ import { isSupportedFile } from '../lib/fileSignatures.js';
 /** Creates the bounded multipart analysis endpoint and its route-specific limiter. */
 export function createAnalyzeRouter() {
   const config = getServerConfig();
-  const analyzeRequestSchema = z.object({
-    text: z
-      .string()
-      .trim()
-      .max(config.maxAnalyzeTextCharacters)
-      .optional()
-      .default(''),
-    lens: ActionLensSchema,
-    language: LanguageCodeSchema,
-  });
+  const analyzeRequestSchema = z
+    .object({
+      text: z
+        .string()
+        .trim()
+        .max(config.maxAnalyzeTextCharacters)
+        .optional()
+        .default(''),
+      lens: ActionLensSchema,
+      language: LanguageCodeSchema,
+    })
+    .strict();
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {

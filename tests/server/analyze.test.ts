@@ -117,6 +117,44 @@ describe('POST /api/analyze', () => {
     expect(response.body.error).toBe('Request validation failed');
   });
 
+  it('accepts text at the configured character limit', async () => {
+    enableFallback();
+    const maximumCharacters = getServerConfig().maxAnalyzeTextCharacters;
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('text', 'x'.repeat(maximumCharacters))
+      .field('lens', 'medical')
+      .field('language', 'en');
+
+    expect(response.status).toBe(200);
+  });
+
+  it('rejects language codes longer than the allow-listed codes', async () => {
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('text', 'A headache was reported.')
+      .field('lens', 'medical')
+      .field('language', 'eng');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Request validation failed');
+  });
+
+  it('rejects unknown multipart request fields', async () => {
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('lens', 'medical')
+      .field('language', 'en')
+      .field('unexpected', 'not allowed')
+      .attach('file', Buffer.from('%PDF-1.7'), {
+        filename: 'report.pdf',
+        contentType: 'application/pdf',
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Request validation failed');
+  });
+
   it('applies the environment override for maximum analysis text', async () => {
     vi.stubEnv('MAX_ANALYZE_TEXT_CHARS', '10');
     const response = await request(createApp())
