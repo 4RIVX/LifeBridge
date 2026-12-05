@@ -3,7 +3,7 @@ services:
     name: lifebridge
     plan: free
     runtime: node
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
