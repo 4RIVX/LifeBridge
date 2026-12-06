@@ -143,6 +143,17 @@ function applyStaticAssets(
   );
   const assetsDirectory = resolve(distDirectory, 'assets');
   const indexFile = resolve(distDirectory, 'index.html');
+  const securityTxtFile = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../public/.well-known/security.txt',
+  );
+  app.get('/.well-known/security.txt', (_request, response, next) => {
+    response.sendFile(securityTxtFile, { dotfiles: 'allow' }, (error) => {
+      if (error) {
+        next(error);
+      }
+    });
+  });
   app.use(
     express.static(distDirectory, {
       index: false,

@@ -94,5 +94,6 @@ schedule; findings are reported through GitHub code scanning.
 
 ## Reporting a vulnerability
 
-Please report suspected vulnerabilities privately to the project maintainers.
+Report suspected vulnerabilities privately through GitHub's private vulnerability
+reporting page: https://github.com/4RIVX/LifeBridge/security/advisories/new
 Do not include real personal or medical information in a report or public issue.

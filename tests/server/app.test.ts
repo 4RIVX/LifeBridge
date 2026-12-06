@@ -15,6 +15,20 @@ describe('server app', () => {
     expect(response.body).toEqual({ status: 'ok' });
   });
 
+  it('serves the vulnerability-reporting contact at its well-known path', async () => {
+    const response = await request(createApp()).get(
+      '/.well-known/security.txt',
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toMatch(/text\/plain/);
+    expect(response.text).toContain(
+      'Contact: https://github.com/4RIVX/LifeBridge/security/advisories/new',
+    );
+    expect(response.text).toContain('Expires: 2027-12-06T23:59:59.000Z');
+    expect(response.text).toContain('Preferred-Languages: en');
+  });
+
   it('applies the configured general API request limit', async () => {
     vi.stubEnv('RATE_LIMIT_PER_MIN', '1');
     const app = createApp();
