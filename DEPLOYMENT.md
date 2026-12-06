@@ -31,7 +31,7 @@ Render rather than stored in the repository.
 | `GEMINI_MODEL`                 | No              | Gemini model name; defaults to `gemini-3.5-flash`.                                                          |
 | `GEMINI_API_KEY`               | For Gemini      | Server-side secret from Google AI Studio; leave unset to use fallback analysis.                             |
 | `PORT`                         | Render-assigned | Render provides this automatically. Locally it defaults to `3000`.                                          |
-| `ALLOWED_ORIGINS`              | No              | Comma-separated trusted origins for cross-origin requests; same-origin hosting does not require it.         |
+| `ALLOWED_ORIGINS`              | No              | Comma-separated HTTP(S) origins only; wildcards, credentials, paths, queries, and fragments are rejected.   |
 | `TRUST_PROXY_HOPS`             | No              | Number of trusted proxy hops; defaults to `1` for the Render service.                                       |
 | `RATE_LIMIT_PER_MIN`           | No              | General API request limit per window; defaults to `60`.                                                     |
 | `ANALYZE_RATE_LIMIT_PER_MIN`   | No              | `/api/analyze` request limit per window; defaults to `10`.                                                  |
@@ -53,8 +53,9 @@ Render rather than stored in the repository.
 | `STATIC_ASSET_MAX_AGE_SECONDS` | No              | Immutable fingerprinted-asset cache lifetime; defaults to one year.                                         |
 
 Numeric settings are validated when the server starts; invalid values or
-inconsistent multipart field/part ceilings prevent startup. `.env.example`
-lists the defaults for local development.
+invalid `ALLOWED_ORIGINS` entries or inconsistent multipart field/part ceilings
+prevent startup. Same-origin hosting does not require `ALLOWED_ORIGINS`.
+`.env.example` lists the defaults for local development.
 
 The daily Gemini counter is in-memory and shared by requests handled by one
 server process. It resets at midnight UTC, but a process restart also resets it;

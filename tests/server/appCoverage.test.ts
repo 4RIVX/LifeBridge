@@ -26,6 +26,12 @@ describe('server edge cases', () => {
       'https://allowed.example',
     );
     expect(preflight.headers['access-control-allow-methods']).toContain('GET');
+    expect(preflight.headers['access-control-allow-headers']).toBe(
+      'Content-Type',
+    );
+    expect(preflight.headers['access-control-allow-headers']).not.toContain(
+      'Authorization',
+    );
     expect(allowed.headers['access-control-allow-origin']).toBe(
       'https://allowed.example',
     );

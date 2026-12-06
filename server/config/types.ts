@@ -2,6 +2,7 @@
 export interface ServerConfig {
   port: number;
   trustProxyHops: number;
+  allowedOrigins: string[];
   rateLimitPerMinute: number;
   analyzeRateLimitPerMinute: number;
   analyzeDailyGlobalLimit: number;

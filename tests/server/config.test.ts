@@ -4,6 +4,7 @@ import { getServerConfig } from '../../server/config.js';
 afterEach(() => vi.unstubAllEnvs());
 
 const configEnvironmentNames = [
+  'ALLOWED_ORIGINS',
   'PORT',
   'TRUST_PROXY_HOPS',
   'RATE_LIMIT_PER_MIN',
@@ -35,6 +36,7 @@ describe('server configuration', () => {
     expect(getServerConfig()).toEqual({
       port: 3000,
       trustProxyHops: 1,
+      allowedOrigins: [],
       rateLimitPerMinute: 60,
       analyzeRateLimitPerMinute: 10,
       analyzeDailyGlobalLimit: 500,
@@ -59,6 +61,10 @@ describe('server configuration', () => {
 
   it('uses validated environment overrides and checks multipart relationships', () => {
     vi.stubEnv('PORT', '8080');
+    vi.stubEnv(
+      'ALLOWED_ORIGINS',
+      'https://allowed.example,http://localhost:5173',
+    );
     vi.stubEnv('RATE_LIMIT_PER_MIN', '24');
     vi.stubEnv('ANALYZE_RATE_LIMIT_PER_MIN', '3');
     vi.stubEnv('ANALYZE_DAILY_GLOBAL_LIMIT', '750');
@@ -73,6 +79,7 @@ describe('server configuration', () => {
 
     expect(getServerConfig()).toMatchObject({
       port: 8080,
+      allowedOrigins: ['https://allowed.example', 'http://localhost:5173'],
       rateLimitPerMinute: 24,
       analyzeRateLimitPerMinute: 3,
       analyzeDailyGlobalLimit: 750,
@@ -89,6 +96,11 @@ describe('server configuration', () => {
 
   it.each([
     ['PORT', '65536'],
+    ['ALLOWED_ORIGINS', 'https://*.example.com'],
+    ['ALLOWED_ORIGINS', 'https://allowed.example/path'],
+    ['ALLOWED_ORIGINS', 'ftp://allowed.example'],
+    ['ALLOWED_ORIGINS', 'https://user:pass@allowed.example'],
+    ['ALLOWED_ORIGINS', 'https://allowed.example?query=1'],
     ['RATE_LIMIT_PER_MIN', '0'],
     ['ANALYZE_DAILY_GLOBAL_LIMIT', '0'],
     ['ANALYZE_DAILY_GLOBAL_LIMIT', '1000001'],

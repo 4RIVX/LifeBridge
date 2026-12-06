@@ -84,8 +84,11 @@ immediately if it may have been exposed.
 Production uses Helmet security headers, a restrictive Content Security Policy,
 frame denial, request limits, upload validation, and sanitized error responses.
 The `/api/analyze` endpoint has its own 10-requests-per-minute limit, in
-addition to the configurable API-wide limit. Deploy behind HTTPS, keep
-dependencies updated, and restrict `ALLOWED_ORIGINS` to trusted origins.
+addition to the configurable API-wide limit. Rate limits and the daily Gemini
+cap are in-memory, per-process, and best-effort: restarts reset them, and each
+server instance enforces independent limits rather than a hard aggregate quota.
+Deploy behind HTTPS, keep dependencies updated, and restrict `ALLOWED_ORIGINS`
+to trusted HTTP(S) origins.
 
 Dependencies are reviewed manually. The CI workflow runs `npm audit --omit=dev`
 for production dependencies. The CodeQL workflow analyzes JavaScript and

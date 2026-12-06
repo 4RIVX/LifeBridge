@@ -34,13 +34,8 @@ const developmentDirectives = {
   styleSrc: ["'self'", "'unsafe-inline'"],
 };
 
-function configureCors(app: express.Express) {
-  const allowedOrigins = new Set(
-    (process.env.ALLOWED_ORIGINS ?? '')
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
-  );
+function configureCors(app: express.Express, configuredOrigins: string[]) {
+  const allowedOrigins = new Set(configuredOrigins);
 
   app.use((request, response, next) => {
     const origin = request.get('origin');
@@ -54,10 +49,7 @@ function configureCors(app: express.Express) {
 
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    response.setHeader(
-      'Access-Control-Allow-Headers',
-      'Content-Type, Authorization',
-    );
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     if (request.method === 'OPTIONS') {
       response.sendStatus(204);
       return;
@@ -108,7 +100,7 @@ function applySecurityMiddleware(
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
-  configureCors(app);
+  configureCors(app, config.allowedOrigins);
   app.use(
     '/api',
     rateLimit({
