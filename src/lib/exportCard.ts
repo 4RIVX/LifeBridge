@@ -1,4 +1,4 @@
-import type { ActionCard, Urgency } from '../../server/domain/schemas.js';
+import type { ActionCard, Urgency } from '@shared/schemas';
 
 const urgencyLabels: Record<Urgency, string> = {
   CRITICAL: 'Critical urgency',

@@ -1,5 +1,6 @@
-/** Confidence range accepted by the action-card contract. */
-export const CONFIDENCE_BOUNDS = Object.freeze({ min: 0, max: 1 });
+import { CONFIDENCE_BOUNDS } from '@shared/schemas';
+
+export { CONFIDENCE_BOUNDS };
 
 /** Default warning boundary used when verification has no runtime override. */
 export const DEFAULT_LOW_CONFIDENCE_THRESHOLD = 0.5;

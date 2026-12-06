@@ -1,5 +1,5 @@
-import { getLanguageName } from '../../domain/schemas.js';
-import type { ActionLens, LanguageCode } from '../../domain/schemas.js';
+import { getLanguageName } from '@shared/schemas';
+import type { ActionLens, LanguageCode } from '@shared/schemas';
 
 /** Shared safety instructions for all user and attachment data. */
 export const systemInstruction = [

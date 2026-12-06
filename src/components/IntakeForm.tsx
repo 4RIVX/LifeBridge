@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import type { ActionLens } from '../../server/domain/schemas.js';
+import type { ActionLens } from '@shared/schemas';
 import { AnalysisControls } from './AnalysisControls';
 import { LensSelector } from './LensSelector';
 import { MicRecorder } from './MicRecorder';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { ActionLens } from '../../server/domain/schemas.js';
+import type { ActionLens } from '@shared/schemas';
 import { IntakeForm } from '../components/IntakeForm';
 import { ResultCard } from '../components/ResultCard';
 import { useAnalyze } from '../hooks/useAnalyze';

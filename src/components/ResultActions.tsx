@@ -1,4 +1,4 @@
-import type { ActionCard } from '../../server/domain/schemas.js';
+import type { ActionCard } from '@shared/schemas';
 import { copyCard, downloadCard } from '../lib/exportCard';
 
 /** Provides explicit copy, print, and download actions for an action card. */

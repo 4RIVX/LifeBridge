@@ -1,4 +1,4 @@
-import type { Urgency } from '../schemas.js';
+import type { Urgency } from '@shared/schemas';
 
 /** Rule data used to detect a safety signal in normalized user content. */
 export interface RedFlagRule {

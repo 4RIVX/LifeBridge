@@ -1,4 +1,4 @@
-import type { ActionCard } from '../../server/domain/schemas.js';
+import type { ActionCard } from '@shared/schemas';
 
 /** Renders prioritized steps and uses only trusted server-provided phone links. */
 export function ActionList({ actions }: { actions: ActionCard['actions'] }) {

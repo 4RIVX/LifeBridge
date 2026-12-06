@@ -1,10 +1,11 @@
-import { ActionCardSchema, LanguageCodeSchema } from '../domain/schemas.js';
+import {
+  ActionCardSchema,
+  LanguageCodeSchema,
+  type ActionCard,
+  type ActionLens,
+  type LanguageCode,
+} from '@shared/schemas';
 import { getEmergencyNumbers } from '../domain/emergencyNumbers.js';
-import type {
-  ActionCard,
-  ActionLens,
-  LanguageCode,
-} from '../domain/schemas.js';
 import { getServerConfig } from '../config.js';
 import type { ServerConfig } from '../config.js';
 import { verify } from '../domain/verifier.js';

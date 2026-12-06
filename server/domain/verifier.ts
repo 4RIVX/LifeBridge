@@ -1,7 +1,7 @@
 import { normalizeText } from './normalization.js';
 import { findRedFlags } from './rules/index.js';
-import { ActionCardSchema } from './schemas.js';
-import type { ActionCard, ActionField, Urgency } from './schemas.js';
+import { ActionCardSchema } from '@shared/schemas';
+import type { ActionCard, ActionField, Urgency } from '@shared/schemas';
 import { DEFAULT_LOW_CONFIDENCE_THRESHOLD, URGENCY_RANK } from '../config.js';
 
 const requiredDisclaimers = [

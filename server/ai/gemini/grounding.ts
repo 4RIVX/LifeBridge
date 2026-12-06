@@ -1,5 +1,5 @@
 import { getServerConfig } from '../../config.js';
-import type { LanguageCode } from '../../domain/schemas.js';
+import type { LanguageCode } from '@shared/schemas';
 import { resolveGeminiClient } from './client.js';
 import type { GeminiClient } from './client.js';
 import { buildGroundedPrompt, systemInstruction } from './prompts.js';

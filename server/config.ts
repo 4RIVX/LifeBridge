@@ -1,4 +1,4 @@
-import type { Urgency } from './domain/schemas.js';
+import type { Urgency } from '@shared/schemas';
 import { readGeminiConfig } from './config/gemini.js';
 import { readLimitConfig } from './config/limits.js';
 import { readSecurityConfig } from './config/security.js';

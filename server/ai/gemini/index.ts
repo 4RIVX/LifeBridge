@@ -1,6 +1,6 @@
 import { getServerConfig } from '../../config.js';
 import { getLensConfig } from '../../domain/lenses/index.js';
-import type { ActionLens, LanguageCode } from '../../domain/schemas.js';
+import type { ActionLens, LanguageCode } from '@shared/schemas';
 import { createAttachmentParts } from './attachment.js';
 import { resolveGeminiClient } from './client.js';
 import type { GeminiAttachment, GeminiClient } from './client.js';

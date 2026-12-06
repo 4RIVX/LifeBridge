@@ -29,6 +29,22 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/server/**'],
+              message: 'Client code must import contracts from @shared.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['server/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
     rules: {
       complexity: ['error', 10],

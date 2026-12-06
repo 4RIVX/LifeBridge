@@ -4,7 +4,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { analyze } from '../ai/analyze.js';
 import { getServerConfig } from '../config.js';
-import { ActionLensSchema, LanguageCodeSchema } from '../domain/schemas.js';
+import { ActionLensSchema, LanguageCodeSchema } from '@shared/schemas';
 import { isSupportedFile } from '../lib/fileSignatures.js';
 
 /** Creates the bounded multipart analysis endpoint and its route-specific limiter. */

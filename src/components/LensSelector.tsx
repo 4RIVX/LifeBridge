@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import type { ActionLens } from '../../server/domain/schemas.js';
+import type { ActionLens } from '@shared/schemas';
 
 const lensOptions: { value: ActionLens; label: string }[] = [
   { value: 'medical', label: 'Medical' },

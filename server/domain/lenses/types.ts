@@ -1,4 +1,4 @@
-import type { Action, ActionLens } from '../schemas.js';
+import type { Action, ActionLens } from '@shared/schemas';
 import type { RedFlagRule } from '../rules/types.js';
 
 /** Minimal action template that a lens can safely customize. */

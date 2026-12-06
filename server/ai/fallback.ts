@@ -8,8 +8,8 @@ import type {
   ActionLens,
   LanguageCode,
   Urgency,
-} from '../domain/schemas.js';
-import { getLanguageName } from '../domain/schemas.js';
+} from '@shared/schemas';
+import { getLanguageName } from '@shared/schemas';
 
 const detailPatterns: { label: string; pattern: RegExp }[] = [
   {

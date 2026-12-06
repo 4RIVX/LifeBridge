@@ -1,4 +1,4 @@
-import type { ActionLens } from '../../server/domain/schemas.js';
+import type { ActionLens } from '@shared/schemas';
 
 interface SampleInputExample {
   lens: ActionLens;

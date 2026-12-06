@@ -1,4 +1,4 @@
-import type { ActionField } from '../../server/domain/schemas.js';
+import type { ActionField } from '@shared/schemas';
 
 interface FieldListProps {
   fields: ActionField[];

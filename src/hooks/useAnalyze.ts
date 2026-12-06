@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import type { ActionCard, ActionLens } from '../../server/domain/schemas.js';
+import type { ActionCard, ActionLens } from '@shared/schemas';
 
 export interface AnalysisResult {
   card: ActionCard;

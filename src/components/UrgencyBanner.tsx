@@ -1,4 +1,4 @@
-import type { Urgency } from '../../server/domain/schemas.js';
+import type { Urgency } from '@shared/schemas';
 
 const urgencyDetails: Record<
   Urgency,

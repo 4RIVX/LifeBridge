@@ -1,7 +1,6 @@
 import { Type } from '@google/genai';
 import type { Schema } from '@google/genai';
-import { CONFIDENCE_BOUNDS } from '../../config.js';
-import { LANGUAGE_NAMES } from '../../domain/schemas.js';
+import { CONFIDENCE_BOUNDS, LANGUAGE_NAMES } from '@shared/schemas';
 import { getLensConfig } from '../../domain/lenses/index.js';
 
 const urgencySchema: Schema = {

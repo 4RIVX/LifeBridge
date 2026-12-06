@@ -1,4 +1,4 @@
-import type { ActionLens } from '../schemas.js';
+import type { ActionLens } from '@shared/schemas';
 import type { LensConfig } from './types.js';
 import { crisisLensConfig } from './crisis.js';
 import { emergencyLensConfig } from './emergency.js';
