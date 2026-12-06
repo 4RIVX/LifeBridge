@@ -8,6 +8,7 @@ export function requestLogger(
   next: NextFunction,
 ): void {
   const requestId = randomUUID();
+  const path = request.path;
   const startedAt = process.hrtime.bigint();
   response.setHeader('X-Request-Id', requestId);
   response.once('finish', () => {
@@ -32,7 +33,7 @@ export function requestLogger(
       level,
       requestId,
       method: request.method,
-      path: request.path,
+      path,
       status,
       durationMs,
       mode,

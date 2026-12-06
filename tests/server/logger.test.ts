@@ -97,4 +97,20 @@ describe('request logger', () => {
     ]);
     expect(entries.map(({ requestId }) => requestId)).toEqual(requestIds);
   });
+
+  it('captures the original path before a mounted router changes it', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const app = express();
+    const api = express.Router();
+    api.get('/health', (_request, response) => response.sendStatus(200));
+    app.use(requestLogger);
+    app.use('/api', api);
+
+    await request(app).get('/api/health');
+
+    const entry = JSON.parse(String(log.mock.calls[0]?.[0])) as {
+      path: string;
+    };
+    expect(entry.path).toBe('/api/health');
+  });
 });
