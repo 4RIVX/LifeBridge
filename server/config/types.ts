@@ -4,6 +4,7 @@ export interface ServerConfig {
   trustProxyHops: number;
   rateLimitPerMinute: number;
   analyzeRateLimitPerMinute: number;
+  analyzeDailyGlobalLimit: number;
   rateLimitWindowMs: number;
   jsonBodyLimitBytes: number;
   maxAnalyzeTextCharacters: number;

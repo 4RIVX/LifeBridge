@@ -3,6 +3,7 @@ import {
   CONFIDENCE_BOUNDS,
   DEFAULT_LOW_CONFIDENCE_THRESHOLD,
   MAX_ASSET_CACHE_AGE_SECONDS,
+  MAX_DAILY_ANALYZE_LIMIT,
   MAX_FALLBACK_FIELDS,
   MAX_FALLBACK_SUMMARY_CHARACTERS,
   MAX_RATE_PER_MINUTE,
@@ -16,6 +17,7 @@ export function readLimitConfig(): Pick<
   ServerConfig,
   | 'rateLimitPerMinute'
   | 'analyzeRateLimitPerMinute'
+  | 'analyzeDailyGlobalLimit'
   | 'rateLimitWindowMs'
   | 'lowConfidenceThreshold'
   | 'fallbackMaxFields'
@@ -36,6 +38,12 @@ export function readLimitConfig(): Pick<
       10,
       1,
       MAX_RATE_PER_MINUTE,
+    ),
+    analyzeDailyGlobalLimit: readInteger(
+      'ANALYZE_DAILY_GLOBAL_LIMIT',
+      500,
+      1,
+      MAX_DAILY_ANALYZE_LIMIT,
     ),
     rateLimitWindowMs: readInteger(
       'RATE_LIMIT_WINDOW_MS',

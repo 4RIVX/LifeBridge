@@ -58,6 +58,11 @@ to the general API limit. Set `ANALYZE_RATE_LIMIT_PER_MIN` or
 `RATE_LIMIT_PER_MIN` to override each limit; see [DEPLOYMENT.md](DEPLOYMENT.md)
 for the validated runtime settings.
 
+`ANALYZE_DAILY_GLOBAL_LIMIT` defaults to `500` Gemini analyses per UTC day.
+When reached, the server skips Gemini and shows a notice on its deterministic
+fallback card. The in-memory counter is shared by requests handled by one server
+process; process restarts reset it, and separate instances have separate caps.
+
 For crisis requests without an attachment, configured Gemini uses a stateless
 Interactions API request that combines Google Search grounding with the
 structured response schema (`store: false`). Cited excerpts and source URLs are

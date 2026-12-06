@@ -9,6 +9,7 @@ export const BYTES_PER_MEGABYTE = 1024 * 1024;
 export const MAX_CONFIGURED_BYTES = 100 * BYTES_PER_MEGABYTE;
 export const MAX_TEXT_CHARACTERS = 1_000_000;
 export const MAX_RATE_PER_MINUTE = 1_000_000;
+export const MAX_DAILY_ANALYZE_LIMIT = 1_000_000;
 export const MAX_WINDOW_MS = 60 * 60 * 1000;
 export const MAX_GEMINI_TIMEOUT_MS = 120_000;
 export const MAX_GEMINI_ATTEMPTS = 5;

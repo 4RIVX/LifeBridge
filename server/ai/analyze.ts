@@ -9,9 +9,17 @@ import { getEmergencyNumbers } from '../domain/emergencyNumbers.js';
 import { getServerConfig } from '../config.js';
 import type { ServerConfig } from '../config.js';
 import { verify } from '../domain/verifier.js';
+import { dailyAnalyzeCounter } from './dailyLimit.js';
+import type { DailyAnalyzeCounter } from './dailyLimit.js';
 import { createFallbackCard } from './fallback.js';
 import { generateGeminiCard, generateGroundedGeminiCard } from './gemini.js';
 import type { GeminiAttachment, GeminiClient } from './gemini.js';
+
+const dailyLimitNotice: Record<LanguageCode, string> = {
+  en: 'Live analysis is paused for today because the shared daily limit has been reached. This card uses the deterministic fallback.',
+  ta: 'பகிரப்பட்ட தினசரி வரம்பை எட்டியதால், இன்று நேரடி பகுப்பாய்வு நிறுத்தப்பட்டுள்ளது. இந்த அட்டை நிர்ணயிக்கப்பட்ட மாற்று முறையைப் பயன்படுத்துகிறது.',
+  hi: 'साझा दैनिक सीमा पूरी हो गई है, इसलिए आज लाइव विश्लेषण रोक दिया गया है। यह कार्ड नियतात्मक वैकल्पिक विश्लेषण का उपयोग करता है।',
+};
 
 /** Verified result plus provenance and diagnostics for one analysis request. */
 export interface AnalysisResult {
@@ -27,6 +35,7 @@ export interface AnalysisResult {
 export interface AnalyzeOptions {
   client?: GeminiClient;
   attachment?: GeminiAttachment;
+  dailyCounter?: DailyAnalyzeCounter;
 }
 
 /** Runs Gemini when available and returns verified output from its fallback otherwise.
@@ -50,6 +59,10 @@ export async function analyze(
   };
   if (resolveMode(options) === 'fallback') {
     return runFallback(context);
+  }
+  const dailyCounter = options.dailyCounter ?? dailyAnalyzeCounter;
+  if (!dailyCounter.tryAcquire(context.config.analyzeDailyGlobalLimit)) {
+    return runFallback(context, dailyLimitNotice[context.language]);
   }
   try {
     return await runGemini(context);
@@ -103,7 +116,10 @@ async function runGemini(context: AnalyzerContext): Promise<AnalysisResult> {
   return finalizeCard({ ...context, rawCard, source: 'gemini' });
 }
 
-function runFallback(context: AnalyzerContext): AnalysisResult {
+function runFallback(
+  context: AnalyzerContext,
+  notice?: string,
+): AnalysisResult {
   const { input, lens, language, options, config } = context;
   const rawCard = createFallbackCard({
     input,
@@ -117,6 +133,15 @@ function runFallback(context: AnalyzerContext): AnalysisResult {
     rawCard,
     source: 'fallback',
   });
+  const result = notice
+    ? {
+        ...verified,
+        card: {
+          ...verified.card,
+          disclaimers: [...verified.card.disclaimers, notice],
+        },
+      }
+    : verified;
   const emergencyActions: ActionCard['actions'] =
     options.attachment && !input.trim()
       ? getEmergencyNumbers().map(({ label, phone }) => ({
@@ -129,13 +154,13 @@ function runFallback(context: AnalyzerContext): AnalysisResult {
       : [];
   return emergencyActions.length
     ? {
-        ...verified,
+        ...result,
         card: {
-          ...verified.card,
-          actions: [...verified.card.actions, ...emergencyActions],
+          ...result.card,
+          actions: [...result.card.actions, ...emergencyActions],
         },
       }
-    : verified;
+    : result;
 }
 
 interface FinalizeOptions extends AnalyzerContext {

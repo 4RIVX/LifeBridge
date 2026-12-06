@@ -35,6 +35,7 @@ Render rather than stored in the repository.
 | `TRUST_PROXY_HOPS`             | No              | Number of trusted proxy hops; defaults to `1` for the Render service.                                       |
 | `RATE_LIMIT_PER_MIN`           | No              | General API request limit per window; defaults to `60`.                                                     |
 | `ANALYZE_RATE_LIMIT_PER_MIN`   | No              | `/api/analyze` request limit per window; defaults to `10`.                                                  |
+| `ANALYZE_DAILY_GLOBAL_LIMIT`   | No              | Shared per-process daily Gemini analysis cap; defaults to `500`, resets at midnight UTC.                    |
 | `RATE_LIMIT_WINDOW_MS`         | No              | Shared API rate-limit window in milliseconds; defaults to `60000`.                                          |
 | `JSON_BODY_LIMIT_BYTES`        | No              | JSON request body limit; defaults to `1048576` bytes.                                                       |
 | `MAX_ANALYZE_TEXT_CHARS`       | No              | Maximum typed analysis text; defaults to `8000` characters.                                                 |
@@ -54,6 +55,10 @@ Render rather than stored in the repository.
 Numeric settings are validated when the server starts; invalid values or
 inconsistent multipart field/part ceilings prevent startup. `.env.example`
 lists the defaults for local development.
+
+The daily Gemini counter is in-memory and shared by requests handled by one
+server process. It resets at midnight UTC, but a process restart also resets it;
+separate server instances maintain independent counters.
 
 ## Free-tier considerations
 

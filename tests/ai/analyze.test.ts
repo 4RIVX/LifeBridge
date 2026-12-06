@@ -3,6 +3,7 @@ import { ActionCardSchema } from '../../server/domain/schemas.js';
 import type { ActionCard } from '../../server/domain/schemas.js';
 import { analyze } from '../../server/ai/analyze.js';
 import type { AnalysisResult } from '../../server/ai/analyze.js';
+import { createDailyAnalyzeCounter } from '../../server/ai/dailyLimit.js';
 import type { GeminiClient } from '../../server/ai/gemini.js';
 import { getEmergencyNumbers } from '../../server/domain/emergencyNumbers.js';
 
@@ -335,6 +336,24 @@ describe('analyze', () => {
     expect(result.source).toBe('fallback');
     expectVerifiedCard(result, input);
     expect(result.card.urgency).toBe('URGENT');
+  });
+
+  it('pauses Gemini after the daily cap and explains the fallback', async () => {
+    configureGeminiEnvironment();
+    vi.stubEnv('ANALYZE_DAILY_GLOBAL_LIMIT', '1');
+    const dailyCounter = createDailyAnalyzeCounter();
+    const client = createClient(JSON.stringify(validCard));
+    const options = { client, dailyCounter };
+
+    const firstResult = await analyze(input, 'medical', 'en', options);
+    const cappedResult = await analyze(input, 'medical', 'en', options);
+
+    expect(firstResult.source).toBe('gemini');
+    expect(cappedResult.source).toBe('fallback');
+    expect(cappedResult.card.disclaimers).toContain(
+      'Live analysis is paused for today because the shared daily limit has been reached. This card uses the deterministic fallback.',
+    );
+    expect(client.generateContent).toHaveBeenCalledOnce();
   });
 
   it('returns a verified fallback card when the model response fails Zod validation', async () => {

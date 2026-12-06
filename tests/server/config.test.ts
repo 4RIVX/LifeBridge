@@ -8,6 +8,7 @@ const configEnvironmentNames = [
   'TRUST_PROXY_HOPS',
   'RATE_LIMIT_PER_MIN',
   'ANALYZE_RATE_LIMIT_PER_MIN',
+  'ANALYZE_DAILY_GLOBAL_LIMIT',
   'RATE_LIMIT_WINDOW_MS',
   'JSON_BODY_LIMIT_BYTES',
   'MAX_ANALYZE_TEXT_CHARS',
@@ -36,6 +37,7 @@ describe('server configuration', () => {
       trustProxyHops: 1,
       rateLimitPerMinute: 60,
       analyzeRateLimitPerMinute: 10,
+      analyzeDailyGlobalLimit: 500,
       rateLimitWindowMs: 60_000,
       jsonBodyLimitBytes: 1_048_576,
       maxAnalyzeTextCharacters: 8_000,
@@ -59,6 +61,7 @@ describe('server configuration', () => {
     vi.stubEnv('PORT', '8080');
     vi.stubEnv('RATE_LIMIT_PER_MIN', '24');
     vi.stubEnv('ANALYZE_RATE_LIMIT_PER_MIN', '3');
+    vi.stubEnv('ANALYZE_DAILY_GLOBAL_LIMIT', '750');
     vi.stubEnv('MAX_ANALYZE_TEXT_CHARS', '12000');
     vi.stubEnv('MAX_UPLOAD_BYTES', '2097152');
     vi.stubEnv('GEMINI_TIMEOUT_MS', '7500');
@@ -72,6 +75,7 @@ describe('server configuration', () => {
       port: 8080,
       rateLimitPerMinute: 24,
       analyzeRateLimitPerMinute: 3,
+      analyzeDailyGlobalLimit: 750,
       maxAnalyzeTextCharacters: 12_000,
       maxUploadBytes: 2_097_152,
       geminiTimeoutMs: 7_500,
@@ -86,6 +90,8 @@ describe('server configuration', () => {
   it.each([
     ['PORT', '65536'],
     ['RATE_LIMIT_PER_MIN', '0'],
+    ['ANALYZE_DAILY_GLOBAL_LIMIT', '0'],
+    ['ANALYZE_DAILY_GLOBAL_LIMIT', '1000001'],
     ['RATE_LIMIT_WINDOW_MS', '999'],
     ['MAX_UPLOAD_BYTES', '104857601'],
     ['MAX_ANALYZE_TEXT_CHARS', '1.5'],
