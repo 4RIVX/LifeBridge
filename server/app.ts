@@ -139,7 +139,13 @@ function applyStaticAssets(
     dirname(fileURLToPath(import.meta.url)),
     '../public/.well-known/security.txt',
   );
-  app.get('/.well-known/security.txt', (_request, response, next) => {
+  const securityTxtLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.get('/.well-known/security.txt', securityTxtLimiter, (_request, response, next) => {
     response.sendFile(securityTxtFile, { dotfiles: 'allow' }, (error) => {
       if (error) {
         next(error);
