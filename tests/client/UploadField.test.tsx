@@ -137,7 +137,11 @@ describe('UploadField', () => {
       </UploadField>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove report.pdf' }));
+    const removeButton = screen.getByRole('button', {
+      name: 'Remove file: report.pdf',
+    });
+    expect(removeButton).toHaveTextContent('Remove file');
+    fireEvent.click(removeButton);
 
     expect(onUploadChange).toHaveBeenCalledWith(null);
   });

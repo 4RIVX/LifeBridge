@@ -19,13 +19,17 @@ export function UrgencyBanner({ urgency }: { urgency: Urgency }) {
   const details = urgencyDetails[urgency];
   return (
     <div
-      aria-label={`Urgency: ${details.label}`}
+      aria-labelledby="urgency-level-label urgency-detail-label"
       className={`urgency-banner ${details.className}`}
+      role="group"
     >
       <span aria-hidden="true" className="urgency-icon">
         {details.icon}
       </span>
-      <strong>{details.label}</strong>
+      <span className="visually-hidden" id="urgency-level-label">
+        Urgency level:
+      </span>
+      <strong id="urgency-detail-label">{details.label}</strong>
     </div>
   );
 }

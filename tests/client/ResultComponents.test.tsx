@@ -12,6 +12,7 @@ describe('ActionList', () => {
     render(<ActionList actions={actionCardFixture.actions} />);
 
     expect(screen.getByText('Prioritized next steps')).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Priority: URGENT');
     expect(screen.getByRole('link', { name: 'Call 112' })).toHaveAttribute(
       'href',
       'tel:112',
@@ -64,15 +65,29 @@ describe('SourceList', () => {
       <SourceList
         groundedEvidence="Official alert directs residents to a shelter."
         sourceText="Handwritten note: chest pain reported at 9 AM."
-        sourceUrls={['https://alerts.example.org/current']}
+        sourceUrls={[
+          'https://alerts.example.org/current',
+          'http://insecure.example/current',
+          'javascript:alert(1)',
+          'https://user:pass@trusted.example/current',
+          'https://[',
+        ]}
       />,
     );
 
     expect(screen.getByText(/Handwritten note:/)).toBeInTheDocument();
     expect(screen.getByText('Search-grounded context')).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'https://alerts.example.org/current' }),
+      screen.getByRole('link', {
+        name: 'alerts.example.org (opens in a new tab)',
+      }),
     ).toHaveAttribute('href', 'https://alerts.example.org/current');
+    const sourceLink = screen.getByRole('link', {
+      name: 'alerts.example.org (opens in a new tab)',
+    });
+    expect(sourceLink).toHaveAttribute('target', '_blank');
+    expect(sourceLink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });
 
@@ -81,11 +96,10 @@ describe('UrgencyBanner', () => {
     render(<UrgencyBanner urgency="CRITICAL" />);
 
     expect(
-      screen.getByLabelText('Urgency: Critical urgency'),
+      screen.getByRole('group', { name: 'Urgency level: Critical urgency' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Urgency level:')).toHaveClass('visually-hidden');
     expect(screen.getByText('Critical urgency')).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Urgency: Critical urgency'),
-    ).toHaveTextContent('‼');
+    expect(screen.getByRole('group')).toHaveTextContent('‼');
   });
 });

@@ -287,10 +287,10 @@ describe('home intake and action card flow', () => {
     expect(formData.get('lens')).toBe('emergency');
     expect(formData.get('language')).toBe('ta');
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Edit Symptom' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Symptom' }), {
       target: { value: 'chest discomfort' },
     });
-    expect(screen.getByRole('textbox', { name: 'Edit Symptom' })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: 'Symptom' })).toHaveValue(
       'chest discomfort',
     );
     expect((await axe(container)).violations).toEqual([]);

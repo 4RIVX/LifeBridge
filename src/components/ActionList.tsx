@@ -9,11 +9,14 @@ export function ActionList({ actions }: { actions: ActionCard['actions'] }) {
     <section aria-labelledby="next-steps-title" className="result-section">
       <h3 id="next-steps-title">Prioritized next steps</h3>
       <ol className="action-list">
-        {actions.map((action, index) => (
-          <li key={`${action.title}-${index}`}>
+        {actions.map((action) => (
+          <li key={`${action.kind}-${action.title}-${action.why}`}>
             <div className="action-title-row">
               <h4>{action.title}</h4>
-              <span className="action-priority">{action.priority}</span>
+              <span className="action-priority">
+                <span className="visually-hidden">Priority: </span>
+                {action.priority}
+              </span>
             </div>
             <p>{action.why}</p>
             {action.phone && (

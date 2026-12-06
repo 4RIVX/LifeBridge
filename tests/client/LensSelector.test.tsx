@@ -64,5 +64,11 @@ describe('LensSelector', () => {
     });
 
     expect(onLanguageChange).toHaveBeenCalledWith('ta');
+    expect(
+      screen.getByRole('option', { name: 'தமிழ் (Tamil)' }),
+    ).toHaveAttribute('lang', 'ta');
+    expect(
+      screen.getByRole('option', { name: 'हिन्दी (Hindi)' }),
+    ).toHaveAttribute('lang', 'hi');
   });
 });

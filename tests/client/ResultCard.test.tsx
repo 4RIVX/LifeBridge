@@ -33,7 +33,9 @@ describe('ResultCard', () => {
       />,
     );
 
-    expect(screen.getByLabelText('Urgency: Urgent')).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Urgency level: Urgent' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Important warning signs')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Text read from your attachment' }),
@@ -43,13 +45,14 @@ describe('ResultCard', () => {
       'tel:112',
     );
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Edit Symptom' }), {
-      target: { value: 'pain' },
-    });
+    const symptomInput = screen.getByRole('textbox', { name: 'Symptom' });
+    fireEvent.change(symptomInput, { target: { value: 'pain' } });
     expect(onFieldChange).toHaveBeenCalledWith(0, 'pain');
-    expect(
-      screen.getByRole('textbox', { name: 'Edit Symptom' }),
-    ).toHaveAttribute('aria-describedby', 'field-source-0 field-confidence-0');
+    expect(symptomInput).toHaveAttribute(
+      'aria-describedby',
+      'field-source-0 field-confidence-0',
+    );
+    expect(screen.getByText('Source quote:')).toHaveClass('visually-hidden');
   });
 
   it.each(['en', 'ta', 'hi'] as const)(
@@ -102,11 +105,14 @@ describe('ResultCard', () => {
     expect(
       screen.getByRole('heading', { name: 'Search-grounded context' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', {
-        name: 'https://weather.gov.example/cyclone-alert',
-      }),
-    ).toHaveAttribute('href', 'https://weather.gov.example/cyclone-alert');
+    const sourceLink = screen.getByRole('link', {
+      name: 'weather.gov.example (opens in a new tab)',
+    });
+    expect(sourceLink).toHaveAttribute(
+      'href',
+      'https://weather.gov.example/cyclone-alert',
+    );
+    expect(sourceLink).toHaveAttribute('rel', 'noopener noreferrer');
     expect((await axe(container)).violations).toEqual([]);
   });
 

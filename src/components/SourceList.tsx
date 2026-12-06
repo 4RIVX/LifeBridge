@@ -8,6 +8,10 @@ export function SourceList({
   groundedEvidence?: string;
   sourceUrls?: string[];
 }) {
+  const sources = (sourceUrls ?? [])
+    .map(getHttpsSource)
+    .filter((source): source is HttpsSource => source !== null);
+
   return (
     <>
       {sourceText.trim() && (
@@ -21,7 +25,7 @@ export function SourceList({
           </blockquote>
         </section>
       )}
-      {groundedEvidence && sourceUrls?.length ? (
+      {groundedEvidence && sources.length ? (
         <section
           aria-labelledby="grounded-sources-title"
           className="result-section"
@@ -30,9 +34,12 @@ export function SourceList({
           <blockquote>{groundedEvidence}</blockquote>
           <h4>Sources</h4>
           <ul>
-            {sourceUrls.map((url) => (
-              <li key={url}>
-                <a href={url}>{url}</a>
+            {sources.map((source) => (
+              <li key={source.href}>
+                <a href={source.href} rel="noopener noreferrer" target="_blank">
+                  {source.host}
+                  <span className="visually-hidden"> (opens in a new tab)</span>
+                </a>
               </li>
             ))}
           </ul>
@@ -40,4 +47,21 @@ export function SourceList({
       ) : null}
     </>
   );
+}
+
+interface HttpsSource {
+  href: string;
+  host: string;
+}
+
+function getHttpsSource(value: string): HttpsSource | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password) {
+      return null;
+    }
+    return { href: url.href, host: url.host };
+  } catch {
+    return null;
+  }
 }

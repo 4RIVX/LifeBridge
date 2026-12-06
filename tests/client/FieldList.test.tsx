@@ -13,7 +13,7 @@ describe('FieldList', () => {
       />,
     );
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Edit Symptom' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Symptom' }), {
       target: { value: 'chest discomfort' },
     });
 

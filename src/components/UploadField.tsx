@@ -120,7 +120,7 @@ function UploadPreview({
       {previewUrl && <img alt={`Preview of ${upload.name}`} src={previewUrl} />}
       <span>{upload.name}</span>
       <button
-        aria-label={`Remove ${upload.name}`}
+        aria-label={`Remove file: ${upload.name}`}
         className="text-button"
         onClick={() => onUploadChange(null)}
         type="button"
