@@ -62,6 +62,19 @@ describe('action-card export helpers', () => {
     expect(minimalText).not.toContain('NEXT STEPS');
   });
 
+  it('omits phone formatting when an action has no phone number', () => {
+    const text = createCardText({
+      ...actionCardFixture,
+      actions: actionCardFixture.actions.map((action) => ({
+        ...action,
+        phone: undefined,
+      })),
+    });
+
+    expect(text).toContain('NEXT STEPS');
+    expect(text).not.toContain('Phone:');
+  });
+
   it('copies the formatted action card', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {

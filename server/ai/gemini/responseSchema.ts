@@ -87,13 +87,14 @@ const actionCardResponseSchema: Schema = {
 /** Enriches the common action-card contract with lens-specific descriptions. */
 export function createActionCardResponseSchema(
   hints: ReturnType<typeof getLensConfig>['schemaHints'],
+  baseSchema: Schema = actionCardResponseSchema,
 ): Schema {
-  const properties = actionCardResponseSchema.properties ?? {};
+  const properties = baseSchema.properties ?? {};
   const fields = properties.fields ?? {};
   const redFlags = properties.redFlags ?? {};
   const actions = properties.actions ?? {};
   return {
-    ...actionCardResponseSchema,
+    ...baseSchema,
     properties: {
       ...properties,
       summary: { ...properties.summary, description: hints.summary },

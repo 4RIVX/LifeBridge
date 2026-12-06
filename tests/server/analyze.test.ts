@@ -117,6 +117,13 @@ describe('POST /api/analyze', () => {
     expect(response.body.error).toBe('Request validation failed');
   });
 
+  it('treats a missing multipart body as empty request data', async () => {
+    const response = await request(createApp()).post('/api/analyze');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Request validation failed');
+  });
+
   it('accepts text at the configured character limit', async () => {
     enableFallback();
     const maximumCharacters = getServerConfig().maxAnalyzeTextCharacters;
@@ -180,6 +187,41 @@ describe('POST /api/analyze', () => {
     expect(response.status).toBe(413);
     expect(response.body).toEqual({ error: 'Request body too large' });
     expect(JSON.stringify(response.body)).not.toMatch(/Error:|\n\s+at /);
+  });
+
+  it('returns 413 when a multipart text field exceeds its parser limit', async () => {
+    vi.stubEnv('MULTIPART_FIELD_SIZE_BYTES', '8');
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('text', 'This field exceeds eight bytes.')
+      .field('lens', 'medical')
+      .field('language', 'en');
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({ error: 'Request body too large' });
+  });
+
+  it('returns a safe server error for malformed multipart data', async () => {
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .set('Content-Type', 'multipart/form-data')
+      .send('invalid multipart data');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({ error: 'Internal server error' });
+  });
+
+  it('returns 400 when multipart field-count limits are exceeded', async () => {
+    vi.stubEnv('MULTIPART_MAX_FIELDS', '3');
+    const response = await request(createApp())
+      .post('/api/analyze')
+      .field('text', 'A headache was reported.')
+      .field('lens', 'medical')
+      .field('language', 'en')
+      .field('extra', 'not allowed');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'Invalid upload' });
   });
 
   it('rejects an unsupported file type with 415', async () => {

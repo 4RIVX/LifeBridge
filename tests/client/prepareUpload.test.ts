@@ -72,4 +72,54 @@ describe('prepareUpload', () => {
     expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1600, 1000);
     expect(bitmap.close).toHaveBeenCalledOnce();
   });
+
+  it('reports an unavailable canvas context and still closes the bitmap', async () => {
+    const file = new File(['image'], 'large.png', { type: 'image/png' });
+    const bitmap = { width: 3200, height: 2000, close: vi.fn() };
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+
+    await expect(prepareUpload(file)).rejects.toThrow(
+      'This image could not be prepared for upload.',
+    );
+    expect(bitmap.close).toHaveBeenCalledOnce();
+  });
+
+  it('rejects when the canvas cannot create a blob', async () => {
+    const file = new File(['image'], 'large.png', { type: 'image/png' });
+    const bitmap = { width: 3200, height: 2000, close: vi.fn() };
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+      (callback) => callback(null),
+    );
+
+    await expect(prepareUpload(file)).rejects.toThrow(
+      'This image could not be prepared for upload.',
+    );
+    expect(bitmap.close).toHaveBeenCalledOnce();
+  });
+
+  it.each(['image/jpeg', 'image/webp'] as const)(
+    'uses compressed output and preserves the source MIME type when the blob omits one (%s)',
+    async (mimeType) => {
+      const file = new File(['image'], 'large-image', { type: mimeType });
+      const bitmap = { width: 3200, height: 2000, close: vi.fn() };
+      const toBlob = vi
+        .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+        .mockImplementation((callback) => callback(new Blob(['resized'])));
+      vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap));
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+        drawImage: vi.fn(),
+      } as unknown as CanvasRenderingContext2D);
+
+      const prepared = await prepareUpload(file);
+
+      expect(prepared.type).toBe(mimeType);
+      expect(toBlob.mock.calls[0]?.[2]).toBe(0.9);
+      expect(bitmap.close).toHaveBeenCalledOnce();
+    },
+  );
 });

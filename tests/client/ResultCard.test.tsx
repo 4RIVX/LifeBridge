@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { ResultCard } from '../../src/components/ResultCard';
@@ -132,5 +132,31 @@ describe('ResultCard', () => {
       'Action card copied.',
     );
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('explains when clipboard copying is unavailable', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('clipboard denied'));
+    const onError = vi.fn();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <ResultCard
+        headingRef={createRef<HTMLHeadingElement>()}
+        language="en"
+        onError={onError}
+        onFieldChange={vi.fn()}
+        result={result}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(
+        'Copy is unavailable in this browser. You can print or download the card instead.',
+      ),
+    );
   });
 });

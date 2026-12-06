@@ -176,19 +176,29 @@ were not applied, preserving the existing test toolchain and thresholds.
 
 ## Coverage
 
-Coverage includes production TypeScript and TSX files under `src/` and
-`server/`; generated bundles and build configuration are excluded. The latest
+Coverage includes production TypeScript and TSX files under `src/`, `server/`,
+and `shared/`; generated bundles and build configuration are excluded. The latest
 `npx vitest run --coverage` measurement is:
 
 | Metric     | Measured | Threshold |
 | ---------- | -------: | --------: |
-| Statements |   95.91% |    93.91% |
-| Branches   |   92.20% |    90.20% |
-| Functions  |   94.03% |    92.03% |
-| Lines      |   95.91% |    93.91% |
+| Statements |   98.96% |    96.96% |
+| Branches   |  100.00% |    98.00% |
+| Functions  |   96.73% |    94.73% |
+| Lines      |   98.96% |    96.96% |
 
 Each global threshold is at least two percentage points below its measured
 coverage.
+
+The initial report's uncovered arms included wrong-lens and empty-input
+fallbacks; blank-model, incomplete-grounding, and empty Gemini responses;
+missing response-schema properties; CORS decisions; multipart body, size,
+parser, and MIME-alias paths; static-file error forwarding and server startup;
+clipboard and non-`Error` upload failures; analysis cancellation, cleanup, and
+unchanged-field paths; recorder permission, error, unsupported-format, empty
+recording, and cleanup paths; image canvas/blob fallbacks; and `PrivacyPage`.
+Regression tests now exercise these cases; the current report has no uncovered
+branch arms.
 
 ## Run/Test/Deploy
 

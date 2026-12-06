@@ -338,6 +338,39 @@ describe('analyze', () => {
     expect(result.card.urgency).toBe('URGENT');
   });
 
+  it('uses the fallback when Gemini returns no text', async () => {
+    configureGeminiEnvironment();
+    const client = createClient('   ');
+
+    const result = await analyze(input, 'medical', 'en', { client });
+
+    expect(result.source).toBe('fallback');
+    expect(client.generateContent).toHaveBeenCalledOnce();
+    expectVerifiedCard(result, input);
+  });
+
+  it('falls back when Gemini returns a card for a different lens', async () => {
+    configureGeminiEnvironment();
+    const client = createClient(JSON.stringify(validCard));
+
+    const result = await analyze(input, 'emergency', 'en', { client });
+
+    expect(result.source).toBe('fallback');
+    expect(result.card.lens).toBe('emergency');
+    expectVerifiedCard(result, input);
+  });
+
+  it('provides a safe summary when no input text is available', async () => {
+    vi.stubEnv('DEMO_MODE', 'true');
+
+    const result = await analyze('  \n  ', 'medical', 'en');
+
+    expect(result.source).toBe('fallback');
+    expect(result.card.summary).toBe(
+      'No details were provided. Add information to analyze.',
+    );
+  });
+
   it('pauses Gemini after the daily cap and explains the fallback', async () => {
     configureGeminiEnvironment();
     vi.stubEnv('ANALYZE_DAILY_GLOBAL_LIMIT', '1');

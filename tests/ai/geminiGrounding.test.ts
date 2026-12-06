@@ -103,4 +103,54 @@ describe('generateGroundedGeminiCard', () => {
       }),
     ).rejects.toThrow('Google Search grounding returned no cited content');
   });
+
+  it('uses the default model when the configured model is blank', async () => {
+    vi.stubEnv('GEMINI_MODEL', '   ');
+
+    await generateGroundedGeminiCard({
+      input: 'A local emergency alert.',
+      language: 'en',
+    });
+
+    const [request] = interactionsCreate.mock.calls[0] as [
+      Record<string, unknown>,
+    ];
+    expect(request.model).toBe('gemini-3.5-flash');
+  });
+
+  it.each([
+    ['missing card', { groundedEvidence: 'An official notice.' }],
+    ['missing evidence', { card: groundedResponse.card }],
+    [
+      'blank evidence',
+      { card: groundedResponse.card, groundedEvidence: '   ' },
+    ],
+  ])('rejects incomplete grounded output with %s', async (_case, output) => {
+    interactionsCreate.mockResolvedValueOnce({
+      output_text: JSON.stringify(output),
+      steps: [
+        {
+          type: 'model_output',
+          content: [
+            {
+              type: 'text',
+              annotations: [
+                {
+                  type: 'url_citation',
+                  url: 'https://weather.example.gov/alert',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    await expect(
+      generateGroundedGeminiCard({
+        input: 'A local emergency alert.',
+        language: 'en',
+      }),
+    ).rejects.toThrow('Grounded Gemini response is incomplete');
+  });
 });
