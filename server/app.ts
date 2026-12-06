@@ -135,23 +135,7 @@ function applyStaticAssets(
   );
   const assetsDirectory = resolve(distDirectory, 'assets');
   const indexFile = resolve(distDirectory, 'index.html');
-  const securityTxtFile = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    '../public/.well-known/security.txt',
-  );
-  const securityTxtLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 60,
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
-  app.get('/.well-known/security.txt', securityTxtLimiter, (_request, response, next) => {
-    response.sendFile(securityTxtFile, { dotfiles: 'allow' }, (error) => {
-      if (error) {
-        next(error);
-      }
-    });
-  });
+  applySecurityTxtRoute(app);
   app.use(
     express.static(distDirectory, {
       index: false,
@@ -183,4 +167,28 @@ function applyStaticAssets(
   app.use((_request, response) => {
     response.status(404).json({ error: 'Not found' });
   });
+}
+
+function applySecurityTxtRoute(app: express.Express) {
+  const securityTxtFile = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../public/.well-known/security.txt',
+  );
+  const securityTxtLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.get(
+    '/.well-known/security.txt',
+    securityTxtLimiter,
+    (_request, response, next) => {
+      response.sendFile(securityTxtFile, { dotfiles: 'allow' }, (error) => {
+        if (error) {
+          next(error);
+        }
+      });
+    },
+  );
 }
