@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -92,9 +93,9 @@ describe('home intake and action card flow', () => {
   it('renders the idle state without accessibility violations', async () => {
     const { container } = render(<App />);
 
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
-      'Turn the loose ends into a clear next step.',
-    );
+    expect(
+      await screen.findByRole('heading', { level: 1 }, { timeout: 5_000 }),
+    ).toHaveTextContent('Turn the loose ends into a clear next step.');
     expect(
       screen.getByRole('group', { name: 'What kind of help do you need?' }),
     ).toBeInTheDocument();
@@ -125,7 +126,7 @@ describe('home intake and action card flow', () => {
     'fills the matching lens and text for the %s example accessibly',
     async (label, lens, expectedText) => {
       const { container } = render(<App />);
-      await screen.findByRole('heading', { level: 1 });
+      await screen.findByRole('heading', { level: 1 }, { timeout: 5_000 });
 
       const exampleButton = screen.getByRole('button', { name: label });
       expect(exampleButton).toHaveAttribute('type', 'button');
@@ -159,6 +160,59 @@ describe('home intake and action card flow', () => {
       key: 'ArrowDown',
     });
     expect(screen.getByRole('radio', { name: 'Crisis' })).toBeChecked();
+  });
+
+  it('adds a completed voice recording to the upload preview', async () => {
+    class MockMediaRecorder {
+      static instance: MockMediaRecorder | undefined;
+      static isTypeSupported = vi.fn(() => true);
+      state: RecordingState = 'inactive';
+      ondataavailable: ((event: BlobEvent) => void) | null = null;
+      onerror: ((event: Event) => void) | null = null;
+      onstop: (() => void) | null = null;
+
+      constructor() {
+        MockMediaRecorder.instance = this;
+      }
+
+      start() {
+        this.state = 'recording';
+      }
+
+      stop() {
+        this.state = 'inactive';
+        this.onstop?.();
+      }
+    }
+    const stopTrack = vi.fn();
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue({
+          getTracks: () => [{ stop: stopTrack }],
+        }),
+      },
+    });
+    vi.stubGlobal('MediaRecorder', MockMediaRecorder);
+    render(<App />);
+
+    await screen.findByRole('heading', { level: 1 });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Record a voice note' }),
+    );
+    await screen.findByRole('button', { name: 'Stop recording' });
+    act(() => {
+      MockMediaRecorder.instance?.ondataavailable?.({
+        data: new Blob(['voice']),
+      } as BlobEvent);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+
+    expect(await screen.findByText('voice-note.webm')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Remove file: voice-note.webm' }),
+    ).toBeVisible();
+    expect(stopTrack).toHaveBeenCalledOnce();
   });
 
   it('announces loading politely while the analysis request is pending', async () => {

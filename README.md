@@ -182,10 +182,10 @@ and `shared/`; generated bundles and build configuration are excluded. The lates
 
 | Metric     | Measured | Threshold |
 | ---------- | -------: | --------: |
-| Statements |   98.96% |    96.96% |
+| Statements |   99.37% |    97.37% |
 | Branches   |  100.00% |    98.00% |
-| Functions  |   96.73% |    94.73% |
-| Lines      |   98.96% |    96.96% |
+| Functions  |   98.12% |    96.12% |
+| Lines      |   99.37% |    97.37% |
 
 Each global threshold is at least two percentage points below its measured
 coverage.

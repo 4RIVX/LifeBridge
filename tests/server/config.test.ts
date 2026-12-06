@@ -99,6 +99,7 @@ describe('server configuration', () => {
     ['ALLOWED_ORIGINS', 'https://*.example.com'],
     ['ALLOWED_ORIGINS', 'https://allowed.example/path'],
     ['ALLOWED_ORIGINS', 'ftp://allowed.example'],
+    ['ALLOWED_ORIGINS', 'https://[invalid'],
     ['ALLOWED_ORIGINS', 'https://user:pass@allowed.example'],
     ['ALLOWED_ORIGINS', 'https://allowed.example?query=1'],
     ['RATE_LIMIT_PER_MIN', '0'],

@@ -27,10 +27,10 @@ export default defineConfig({
         'shared/**/*.{ts,tsx}',
       ],
       thresholds: {
-        statements: 96.96,
+        statements: 97.37,
         branches: 98,
-        functions: 94.73,
-        lines: 96.96,
+        functions: 96.12,
+        lines: 97.37,
       },
     },
   },

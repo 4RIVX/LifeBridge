@@ -203,6 +203,7 @@ main p {
 
 .intake-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -311,6 +312,11 @@ main p {
   justify-content: space-between;
   gap: 1rem;
   padding-top: 0.5rem;
+}
+
+.upload-controls > div {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .upload-controls input[type='file'] {

@@ -53,6 +53,38 @@ test('built fallback flow is accessible', async ({ page }) => {
   await expect(resultHeading).toBeFocused();
   await expect(page.getByText('the safety-first backup')).toBeVisible();
 
+  for (const width of [640, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const layout = await page.evaluate(() => {
+      const viewportWidth = document.documentElement.clientWidth;
+      const overflowingElements = Array.from(
+        document.querySelectorAll<HTMLElement>('*'),
+      )
+        .filter(
+          (element) => element.getBoundingClientRect().right > viewportWidth,
+        )
+        .slice(0, 5)
+        .map((element) => ({
+          tag: element.tagName,
+          className: element.className,
+          right: element.getBoundingClientRect().right,
+          width: element.getBoundingClientRect().width,
+        }));
+
+      return {
+        viewportWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+        overflowingElements,
+      };
+    });
+    expect(
+      Math.max(layout.documentWidth, layout.bodyWidth),
+      `Horizontal overflow at ${width}px: ${JSON.stringify(layout)}`,
+    ).toBeLessThanOrEqual(layout.viewportWidth);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   const pageAxe = await new AxeBuilder({ page }).analyze();
   expect(pageAxe.violations).toEqual([]);
   const resultAxe = await new AxeBuilder({ page })
