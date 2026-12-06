@@ -1,3 +1,4 @@
+import { MAX_ANALYZE_TEXT_CHARACTERS } from '@shared/constants';
 import type { ServerConfig } from './types.js';
 import {
   BYTES_PER_MEGABYTE,
@@ -33,7 +34,7 @@ export function readUploadConfig(): Pick<
     ),
     maxAnalyzeTextCharacters: readInteger(
       'MAX_ANALYZE_TEXT_CHARS',
-      8_000,
+      MAX_ANALYZE_TEXT_CHARACTERS,
       1,
       MAX_TEXT_CHARACTERS,
     ),

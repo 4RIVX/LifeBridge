@@ -1,3 +1,5 @@
+import { MAX_ANALYZE_TEXT_CHARACTERS } from '@shared/constants';
+
 /** Accessible text input for details that are not in an attachment. */
 export function SituationField({
   error,
@@ -19,7 +21,7 @@ export function SituationField({
         }
         aria-invalid={Boolean(error)}
         id="situation"
-        maxLength={8000}
+        maxLength={MAX_ANALYZE_TEXT_CHARACTERS}
         onChange={(event) => onTextChange(event.currentTarget.value)}
         placeholder="What happened? Include the details that feel important."
         rows={6}

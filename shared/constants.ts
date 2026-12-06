@@ -1,0 +1,1 @@
+export const MAX_ANALYZE_TEXT_CHARACTERS = 8_000;
