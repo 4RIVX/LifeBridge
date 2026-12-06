@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getServerConfig } from './config.js';
 import { errorHandler } from './lib/error-handler.js';
+import { requestLogger } from './lib/logger.js';
 import { setStaticAssetCacheHeaders } from './lib/static-cache.js';
 import { createAnalyzeRouter } from './routes/analyze.js';
 import { healthRouter } from './routes/health.js';
@@ -73,6 +74,7 @@ export function createApp({
 }: { production?: boolean } = {}) {
   const app = express();
   const config = getServerConfig();
+  app.use(requestLogger);
   applySecurityMiddleware(app, config, production);
   applyApiRoutes(app, config);
   applyStaticAssets(app, config);

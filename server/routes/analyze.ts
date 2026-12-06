@@ -53,6 +53,7 @@ export function createAnalyzeRouter() {
             }
           : {}),
       });
+      response.locals.analysisMode = result.source;
       response.json(result);
     },
   );
